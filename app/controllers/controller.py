@@ -78,7 +78,7 @@ def redirect_to_ac_authorize():
         "state": state,
         "nonce": uuid4().hex,
         "response_type": "code",
-        "scope": "openid uid email given_name usual_name organizational_unit idp_id",
+        "scope": "openid uid email given_name usual_name organizational_unit idp_id, email, phone",
         "client_id": app.config["AC_CLIENT_ID"],
         "acr_values": "eidas1",
     }
