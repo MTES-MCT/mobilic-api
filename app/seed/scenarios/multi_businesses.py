@@ -26,14 +26,14 @@ def run_scenario_multi_businesses():
     business_trm_long = Business.query.filter(
         Business.business_type == BusinessType.LONG_DISTANCE,
         Business.transport_type == TransportType.TRM,
-    ).one_or_none()
+    ).one()
     business_trm_short = Business.query.filter(
         Business.business_type == BusinessType.SHORT_DISTANCE,
         Business.transport_type == TransportType.TRM,
-    ).one_or_none()
+    ).one()
     business_trv = Business.query.filter(
         Business.business_type == BusinessType.VTC
-    ).one_or_none()
+    ).one()
 
     company_trm = CompanyFactory.create(
         usual_name="Entreprise TRM",
