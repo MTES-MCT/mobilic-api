@@ -114,6 +114,16 @@ class CompanyCeasedActivityError(MobilicError):
     default_should_alert_team = False
 
 
+class NoControlBulletinCompanyAdminError(MobilicError):
+    code = "NO_COMPANY_ADMIN_FOR_CONTROL_BULLETIN"
+    default_message = (
+        "Aucun gestionnaire Mobilic n'est rattaché à l'entreprise de ce "
+        "bulletin de contrôle"
+    )
+    http_status_code = 422
+    default_should_alert_team = False
+
+
 class FranceConnectAuthenticationError(MobilicError):
     code = "FRANCE_CONNECT_ERROR"
 

@@ -3,7 +3,10 @@ import graphene
 from app import mailer, app, db
 from app.helpers.authentication import AuthenticatedMutation, current_user
 from app.helpers.authorization import with_authorization_policy
-from app.helpers.errors import InvalidParamsError
+from app.helpers.errors import (
+    InvalidParamsError,
+    NoControlBulletinCompanyAdminError,
+)
 from app.helpers.pdf.control_bulletin import generate_control_bulletin_pdf
 from app.models import ControllerUser
 from app.models.controller_control import ControllerControl
@@ -78,36 +81,6 @@ class SendControlBulletinEmail(AuthenticatedMutation):
                             target_company = employment.company
                             break
 
-                if not target_company and control.company_name:
-                    company_name_lower = control.company_name.lower().strip()
-
-                    for employment in employments:
-                        if not employment.company:
-                            continue
-
-                        company = employment.company
-                        legal_name = (company.legal_name or "").lower().strip()
-                        usual_name = (company.usual_name or "").lower().strip()
-
-                        if (
-                            legal_name
-                            and (
-                                legal_name in company_name_lower
-                                or company_name_lower in legal_name
-                            )
-                        ) or (
-                            usual_name
-                            and (
-                                usual_name in company_name_lower
-                                or company_name_lower in usual_name
-                            )
-                        ):
-                            target_company = company
-                            break
-
-                if not target_company and len(employments) == 1:
-                    target_company = employments[0].company
-
         if for_admin:
             if not emails and target_company:
                 admins = target_company.get_admins(
@@ -119,8 +92,10 @@ class SendControlBulletinEmail(AuthenticatedMutation):
                         emails_list.append(admin.email)
 
             if not emails_list or len(emails_list) == 0:
-                raise InvalidParamsError(
-                    f"Aucune adresse email de gestionnaire trouvée pour l'entreprise concernée par ce contrôle (SIREN: {control.control_bulletin.get('siren') if control.control_bulletin else 'N/A'})"
+                raise NoControlBulletinCompanyAdminError(
+                    "Aucun gestionnaire Mobilic rattaché à l'entreprise de ce "
+                    "bulletin de contrôle (SIREN: "
+                    f"{control.control_bulletin.get('siren') if control.control_bulletin else 'N/A'})"
                 )
         else:
             if not emails:
