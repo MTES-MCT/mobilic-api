@@ -137,7 +137,9 @@ class TestControlBulletinOperations(ControlsTest):
 
     def test_company_matching_by_siren_works(self):
         """Test that company admin is found by SIREN in control bulletin"""
-        control = self._create_test_control(siren=self.company1.siren)
+        self.company1.siren = "123456789"
+        db.session.commit()
+        control = self._create_test_control(siren="123456789")
 
         response = make_authenticated_request(
             time=get_time(how_many_days_ago=0, hour=11),
@@ -152,6 +154,35 @@ class TestControlBulletinOperations(ControlsTest):
         result = response["data"]["sendControlBulletinEmail"]
         self.assertTrue(result["success"])
         self.assertEqual(result["nbEmailsSent"], 1)
+
+    def test_send_to_admin_does_not_fall_back_to_unrelated_company(self):
+        """Regression: a bulletin whose SIREN and company name do not match the
+        driver's employer must not fall back to that unrelated employer's
+        managers. It returns a clear error and leaves sent_to_admin untouched.
+        """
+        control = self._create_test_control(
+            siren="000000000",
+            company_name="Entreprise Sans Lien SARL",
+        )
+
+        response = make_authenticated_request(
+            time=get_time(how_many_days_ago=0, hour=12),
+            submitter_id=self.controller_user_1.id,
+            query=self.send_email_query,
+            variables={"controlId": str(control.id), "forAdmin": True},
+            request_by_controller_user=True,
+            unexposed_query=True,
+            request_should_fail_with={"status": 200},
+        )
+
+        self.assertIsNotNone(response.get("errors"))
+        self.assertEqual(
+            response["errors"][0]["extensions"]["code"],
+            "NO_COMPANY_ADMIN_FOR_CONTROL_BULLETIN",
+        )
+
+        updated_control = ControllerControl.query.get(control.id)
+        self.assertFalse(updated_control.sent_to_admin)
 
     def test_send_email_unauthorized_user_fails(self):
         """Test that non-controller users cannot send emails"""
