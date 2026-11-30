@@ -32,7 +32,8 @@ def run_scenario_multi_businesses():
         Business.transport_type == TransportType.TRM,
     ).one()
     business_trv = Business.query.filter(
-        Business.business_type == BusinessType.VTC
+        Business.business_type == BusinessType.VTC,
+        Business.transport_type == TransportType.TRV,
     ).one()
 
     company_trm = CompanyFactory.create(
