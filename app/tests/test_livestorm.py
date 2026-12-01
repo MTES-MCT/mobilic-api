@@ -118,13 +118,17 @@ class TestLiveStormWebinars(BaseTest):
         self.assertIn(WEBINARS_CACHE_KEY, store)
         self.assertEqual(len(json.loads(store[WEBINARS_CACHE_KEY])), 4)
 
+    @patch("app.helpers.livestorm.time")
     @patch(
         "app.helpers.livestorm.LivestormAPIClient._request_page_and_get_results_and_page_count"
     )
     @patch("app.controllers.misc.get_redis_client")
     def test_refresh_webinars_cache_writes_fallback_on_rate_limit(
-        self, mock_redis_factory, mock
+        self, mock_redis_factory, mock, mock_time
     ):
+        # Fixed clock before every static fallback webinar, so that the test
+        # does not break once their dates are past
+        mock_time.time.return_value = 0
         app.config["LIVESTORM_API_TOKEN"] = "abc"
         store = {}
         mock_redis_factory.return_value = MagicMock(
