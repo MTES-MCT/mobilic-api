@@ -264,6 +264,13 @@ def run_batch_user_id(user_id):
         compute_regulation_for_user(user_to_process)
 
 
+def _generate_api_key(client_id):
+    token = secrets.token_hex(60)
+    token_hash = PasswordHasher().hash(token)
+    db.session.add(ThirdPartyApiKey(client_id=client_id, api_key=token_hash))
+    return token
+
+
 @app.cli.command("create_api_key", with_appcontext=True)
 @click.argument("client_id", type=click.INT)
 def create_api_key(client_id):
@@ -275,7 +282,7 @@ def create_api_key(client_id):
 
     """
 
-    token = secrets.token_hex(60)
+    token = _generate_api_key(client_id)
     print("*****************************************************************")
     print("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
     print("*************** DO NOT FORGET TO ADD THE PREFIX *****************")
@@ -283,13 +290,35 @@ def create_api_key(client_id):
     print(token)
     print("*****************************************************************")
     print("*****************************************************************")
-
-    ph = PasswordHasher()
-    token_hash = ph.hash(token)
-
-    db_model = ThirdPartyApiKey(client_id=client_id, api_key=token_hash)
-    db.session.add(db_model)
     db.session.commit()
+
+
+@app.cli.command("create_third_party_client", with_appcontext=True)
+@click.argument("name")
+def create_third_party_client(name):
+    """
+    Create an OAuth client (client_id + client_secret) and its API key.
+
+    BEWARE : the API key is hashed in DB, it is only displayed once here.
+    """
+    from app.helpers.oauth.models import OAuth2Client
+
+    with atomic_transaction(commit_at_end=True):
+        client = OAuth2Client(name=name, secret=secrets.token_hex(60))
+        db.session.add(client)
+        db.session.flush()
+        api_key = _generate_api_key(client.id)
+
+    prefix = app.config["API_KEY_PREFIX"]
+    click.echo("*" * 65)
+    click.echo("********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************")
+    click.echo("********* THE API KEY CAN NOT BE RETRIEVED LATER ****************")
+    click.echo("*" * 65)
+    click.echo(f"Client name   : {client.name}")
+    click.echo(f"Client ID     : {client.id}")
+    click.echo(f"Client secret : {client.secret}")
+    click.echo(f"API key       : {prefix}{api_key}")
+    click.echo("*" * 65)
 
 
 @app.cli.command("run_certificate", with_appcontext=True)
