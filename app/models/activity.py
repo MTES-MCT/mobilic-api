@@ -199,10 +199,7 @@ class Activity(UserEventBaseModel, Dismissable, Period):
         }
 
         if new == old:
-            app.logger.warning(
-                "No changes detected for the activity",
-                extra={"to_secondary_slack_channel": True},
-            )
+            app.logger.warning("No changes detected for the activity")
             return None
 
         from app.helpers.impersonate_listener import sanitize_support_context
