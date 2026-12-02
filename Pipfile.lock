@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "c8d64912533a108ee61677fdf555c51f8281e4d46ff152e0d9faf3250f30fff7"
+            "sha256": "d8194f1a891029f2e6d2ca83e2b13876eb4ff8d9eee2fc0d51ca5d0e60fa0ccc"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -848,15 +848,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.8'",
             "version": "==2.3.3"
-        },
-        "flask-admin": {
-            "hashes": [
-                "sha256:24cae2af832b6a611a01d7dc35f42d266c1d6c75a426b869d8cb241b78233369",
-                "sha256:fd8190f1ec3355913a22739c46ed3623f1d82b8112cde324c60a6fc9b21c9406"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.6'",
-            "version": "==1.6.1"
         },
         "flask-apispec": {
             "hashes": [
@@ -2658,14 +2649,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.8'",
             "version": "==3.0.6"
-        },
-        "wtforms": {
-            "hashes": [
-                "sha256:7b504fc724d0d1d4d5d5c114e778ec88c37ea53144683e084215eed5155ada4c",
-                "sha256:81195de0ac94fbc8368abbaf9197b88c4f3ffd6c2719b5bf5fc9da744f3d829c"
-            ],
-            "index": "pypi",
-            "version": "==2.3.3"
         },
         "xhtml2pdf": {
             "hashes": [
