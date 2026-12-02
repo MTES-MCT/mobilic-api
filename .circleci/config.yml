@@ -20,6 +20,9 @@ commands:
           key: pip-cache-{{ .Branch }}-{{ checksum "Pipfile.lock" }}
           paths:
             - ~/.cache/pip
+
+  wait_for_postgres:
+    steps:
       - run:
           name: Wait for postgres
           command: dockerize -wait tcp://localhost:5432 -timeout 1m
@@ -37,6 +40,7 @@ jobs:
       - checkout:
           method: full
       - install_dependencies
+      - wait_for_postgres
       - run:
           name: Run tests
           command: |
@@ -53,8 +57,6 @@ jobs:
       - store_test_results:
           path: test-results
 
-  # Applies migrations and seeds an empty database, to make sure the seeds
-  # stay in sync with the models.
   seed:
     docker:
       - image: cimg/python:3.13
@@ -69,6 +71,7 @@ jobs:
     steps:
       - checkout
       - install_dependencies
+      - wait_for_postgres
       - run:
           name: Apply migrations
           command: pipenv run flask db upgrade
