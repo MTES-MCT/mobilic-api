@@ -283,14 +283,15 @@ def create_api_key(client_id):
     """
 
     token = _generate_api_key(client_id)
-    print("*****************************************************************")
-    print("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
-    print("*************** DO NOT FORGET TO ADD THE PREFIX *****************")
-    print("*****************************************************************")
-    print(token)
-    print("*****************************************************************")
-    print("*****************************************************************")
     db.session.commit()
+
+    prefix = app.config["API_KEY_PREFIX"]
+    click.echo("*****************************************************************")
+    click.echo("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
+    click.echo("*****************************************************************")
+    click.echo(f"{prefix}{token}")
+    click.echo("*****************************************************************")
+    click.echo("*****************************************************************")
 
 
 @app.cli.command("create_third_party_client", with_appcontext=True)
