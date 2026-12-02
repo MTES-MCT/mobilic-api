@@ -1,10 +1,3 @@
-"""Generate each PDF document of the application from fixed data.
-
-These tests check that the generation works and that the documents contain
-the expected values. They do not check the layout: run them with
-PDF_OUTPUT_DIR set to look at the generated documents.
-"""
-
 from datetime import date, datetime
 
 from freezegun import freeze_time
