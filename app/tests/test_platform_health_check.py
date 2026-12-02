@@ -263,3 +263,101 @@ class TestHealthEndpoint(BaseTest):
             response = self._get("None")
             self.assertEqual(response.status_code, 401)
         mock_queues.assert_not_called()
+
+
+@patch.dict(app.config, {"UPDOWN_WEBHOOK_TOKEN": "hook-s3cret"})
+@patch("app.controllers.misc.send_tchap_message")
+class TestUpdownWebhook(BaseTest):
+    def _post(self, payload, token="hook-s3cret"):
+        query = f"?token={token}" if token is not None else ""
+        return app.test_client().post(f"/webhooks/updown{query}", json=payload)
+
+    def test_down_event_alerts_healthcheck_channel(self, mock_tchap):
+        mock_tchap.return_value = True
+        response = self._post(
+            [
+                {
+                    "event": "check.down",
+                    "description": "DOWN since 10:00 (Timeout)",
+                    "check": {
+                        "alias": "API prod",
+                        "url": "https://api/health",
+                    },
+                }
+            ]
+        )
+        self.assertEqual(response.status_code, 204)
+        mock_tchap.assert_called_once()
+        message = mock_tchap.call_args[0][0]
+        self.assertEqual(mock_tchap.call_args[0][1], "healthcheck")
+        self.assertIn("API prod", message)
+        self.assertIn("DOWN since 10:00", message)
+        self.assertIn("🔴", message)
+
+    def test_up_event_uses_green_marker(self, mock_tchap):
+        mock_tchap.return_value = True
+        self._post(
+            [
+                {
+                    "event": "check.up",
+                    "description": "UP again",
+                    "check": {"alias": "API prod"},
+                }
+            ]
+        )
+        self.assertIn("🟢", mock_tchap.call_args[0][0])
+
+    def test_each_event_is_forwarded(self, mock_tchap):
+        mock_tchap.return_value = True
+        self._post(
+            [
+                {"event": "check.down", "description": "d", "check": {}},
+                {"event": "check.up", "description": "u", "check": {}},
+            ]
+        )
+        self.assertEqual(mock_tchap.call_count, 2)
+
+    def test_unknown_event_still_forwarded(self, mock_tchap):
+        mock_tchap.return_value = True
+        self._post(
+            [
+                {
+                    "event": "check.ssl_expiration",
+                    "description": "SSL expires in 7 days",
+                    "check": {"url": "https://api/health"},
+                }
+            ]
+        )
+        mock_tchap.assert_called_once()
+        message = mock_tchap.call_args[0][0]
+        self.assertIn("https://api/health", message)
+        self.assertIn("SSL expires in 7 days", message)
+
+    def test_rejects_wrong_or_missing_token_before_tchap(self, mock_tchap):
+        for token in (None, "wrong"):
+            response = self._post([{"event": "check.down"}], token=token)
+            self.assertEqual(response.status_code, 401)
+        mock_tchap.assert_not_called()
+
+    def test_rejects_when_token_not_configured(self, mock_tchap):
+        with patch.dict(app.config, {"UPDOWN_WEBHOOK_TOKEN": None}):
+            response = self._post([{"event": "check.down"}], token="")
+            self.assertEqual(response.status_code, 401)
+        mock_tchap.assert_not_called()
+
+    def test_empty_body_is_accepted_without_alert(self, mock_tchap):
+        response = self._post([])
+        self.assertEqual(response.status_code, 204)
+        mock_tchap.assert_not_called()
+
+    def test_non_list_body_is_rejected_not_crashed(self, mock_tchap):
+        response = self._post({"event": "check.down"})
+        self.assertEqual(response.status_code, 400)
+        mock_tchap.assert_not_called()
+
+    def test_non_dict_events_are_skipped(self, mock_tchap):
+        mock_tchap.return_value = True
+        self._post(
+            ["garbage", {"event": "check.up", "description": "u", "check": {}}]
+        )
+        mock_tchap.assert_called_once()
