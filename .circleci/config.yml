@@ -64,8 +64,6 @@ jobs:
           POSTGRES_DB: mobilic-seed
     environment:
       FLASK_APP: "app:app"
-      FLASK_SKIP_DOTENV: "1"
-      MOBILIC_ENV: "dev"
       DATABASE_URL: "postgresql://localhost:5432/mobilic-seed"
       DISABLE_EMAIL: "1"
     steps:
