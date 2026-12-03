@@ -9,6 +9,7 @@ from sqlalchemy import text
 from app import app, db
 from app.helpers.livestorm import livestorm, NoLivestormCredentialsError
 from app.helpers.redis import get_redis_client
+from app.helpers.tchap import send_tchap_message
 
 logger = logging.getLogger(__name__)
 
@@ -121,6 +122,35 @@ def health():
         jsonify({k: "ok" if up else "ko" for k, up in statuses.items()}),
         200 if all(statuses.values()) else 503,
     )
+
+
+UPDOWN_EVENT_MARKER = {"check.down": "🔴", "check.up": "🟢"}
+
+
+@app.route("/webhooks/updown", methods=["POST"])
+def updown_webhook():
+    expected = app.config["UPDOWN_WEBHOOK_TOKEN"]
+    token = request.args.get("token", "")
+    if not expected or not hmac.compare_digest(
+        token.encode(), expected.encode()
+    ):
+        return "", 401
+
+    events = request.get_json(silent=True)
+    if not isinstance(events, list):
+        logger.warning("updown webhook: expected a JSON list of events")
+        return "", 400
+
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        name = event.get("event", "")
+        check = event.get("check") or {}
+        target = check.get("alias") or check.get("url") or "updown"
+        description = event.get("description") or name
+        marker = UPDOWN_EVENT_MARKER.get(name, "ℹ️")
+        send_tchap_message(f"{marker} {target} : {description}", "healthcheck")
+    return "", 204
 
 
 @app.route("/campaign-click", methods=["GET"])
