@@ -23,6 +23,8 @@ def send_detachment_request_email(employment_id, admin_id, request_date=None):
                 )
             else:
                 mailer.send_detachment_request_email(employment, admin)
-        except InvalidEmailAddressError as e:
+        except InvalidEmailAddressError:
             # Retrying won't fix an invalid address
-            app.logger.warning(e)
+            app.logger.warning(
+                f"Invalid email address for admin {admin_id} (employment {employment_id})"
+            )
