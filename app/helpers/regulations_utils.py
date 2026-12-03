@@ -10,7 +10,11 @@ ComputationResult = namedtuple(
     "ComputationResult", ["success", "extra"], defaults=(False, None)
 )
 
-Break = namedtuple("Break", ["start_time", "end_time"])
+Break = namedtuple(
+    "Break",
+    ["start_time", "end_time", "required_rest_hours"],
+    defaults=[None],
+)
 
 
 def insert_regulation_check(

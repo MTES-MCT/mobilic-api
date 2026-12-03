@@ -7,7 +7,7 @@ from app.domain.log_activities import log_activity
 from app.domain.validation import validate_mission
 from app.models import Mission, Business
 from app.models.activity import ActivityType
-from app.models.business import BusinessType
+from app.models.business import BusinessType, TransportType
 from app.seed import (
     CompanyFactory,
     UserFactory,
@@ -74,9 +74,9 @@ class RegulationsTest(BaseTest):
         mission = Mission(
             name=mission_name,
             company=company if company else self.company,
-            reception_time=reception_time
-            if reception_time
-            else datetime.now(),
+            reception_time=(
+                reception_time if reception_time else datetime.now()
+            ),
             submitter=submitter,
         )
         db.session.add(mission)
@@ -88,9 +88,11 @@ class RegulationsTest(BaseTest):
                     submitter=submitter,
                     user=submitter,
                     mission=mission,
-                    type=work_period[2]
-                    if len(work_period) >= 3
-                    else ActivityType.DRIVE,
+                    type=(
+                        work_period[2]
+                        if len(work_period) >= 3
+                        else ActivityType.DRIVE
+                    ),
                     switch_mode=False,
                     reception_time=work_period[1],
                     start_time=work_period[0],
@@ -101,10 +103,17 @@ class RegulationsTest(BaseTest):
             )
         return mission
 
-    def _convert_employee_to_business(self, business_type):
-        business = Business.query.filter(
+    def _convert_employee_to_business(
+        self, business_type, transport_type=None
+    ):
+        query = Business.query.filter(
             Business.business_type == business_type.value
-        ).one_or_none()
+        )
+        if transport_type:
+            query = query.filter(
+                Business.transport_type == transport_type.value
+            )
+        business = query.one_or_none()
         self.employee.employments[0].business = business
         db.session.commit()
 
@@ -115,4 +124,14 @@ class RegulationsTest(BaseTest):
         self._convert_employee_to_business(BusinessType.FREQUENT)
 
     def convert_employee_to_trm_short_distance(self):
-        self._convert_employee_to_business(BusinessType.SHORT_DISTANCE)
+        self._convert_employee_to_business(
+            BusinessType.SHORT_DISTANCE, TransportType.TRM
+        )
+
+    def convert_employee_to_dem_long_distance(self):
+        self._convert_employee_to_business(
+            BusinessType.LONG_DISTANCE, TransportType.DEM
+        )
+
+    def convert_employee_to_loti(self):
+        self._convert_employee_to_business(BusinessType.LOTI)
