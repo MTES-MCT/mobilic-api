@@ -6,7 +6,7 @@ from app.models.employment import Employment
 
 
 @celery.task(autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
-def send_detachment_request_email(employment_id, admin_id, request_date=None):
+def send_detachment_email(employment_id, admin_id, request_date=None):
     """Send the detachment request (or relance, when request_date is set)
     to a single admin. One task per admin so that a retry never re-sends
     the email to admins who already received it."""

@@ -26,7 +26,7 @@ from app.domain.third_party_employment import (
     create_third_party_employment_link_if_needed,
 )
 from app.domain.user import create_user_by_third_party_if_needed
-from app.jobs.emails.detachment_request import send_detachment_request_email
+from app.jobs.emails.detachment_request import send_detachment_email
 from app.jobs.emails.third_party_sync import send_third_party_sync_emails
 from app.helpers.api_key_authentication import (
     check_protected_client_id_company_id,
@@ -1485,7 +1485,7 @@ class RequestDetachment(AuthenticatedMutation):
 
         if not app.config["DISABLE_EMAIL"]:
             for admin_id in admin_ids:
-                send_detachment_request_email.delay(
+                send_detachment_email.delay(
                     employment.id, admin_id, request_date
                 )
 

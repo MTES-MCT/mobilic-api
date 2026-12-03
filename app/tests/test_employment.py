@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from app import app, db, mailer
 from app.helpers.mail import InvalidEmailAddressError
-from app.jobs.emails.detachment_request import send_detachment_request_email
+from app.jobs.emails.detachment_request import send_detachment_email
 from app.domain.user import HIDDEN_EMAIL
 from app.helpers.errors import (
     AuthorizationError,
@@ -842,7 +842,7 @@ class TestRequestDetachment(BaseTest):
         app.config["DISABLE_EMAIL"] = False
         try:
             with patch(
-                "app.controllers.employment.send_detachment_request_email"
+                "app.controllers.employment.send_detachment_email"
             ) as mock_task:
                 response = make_authenticated_request(
                     time=datetime.now(),
@@ -892,10 +892,8 @@ class TestRequestDetachment(BaseTest):
         ) as mock_request, patch.object(
             mailer, "send_detachment_relance_email"
         ) as mock_relance:
-            send_detachment_request_email(
-                self.worker_employment_id, self.admin_id
-            )
-            send_detachment_request_email(
+            send_detachment_email(self.worker_employment_id, self.admin_id)
+            send_detachment_email(
                 self.worker_employment_id, self.admin_id, "01/01/2026"
             )
 
@@ -911,9 +909,7 @@ class TestRequestDetachment(BaseTest):
             side_effect=InvalidEmailAddressError("invalid"),
         ):
             # Must not raise, otherwise Celery would retry
-            send_detachment_request_email(
-                self.worker_employment_id, self.admin_id
-            )
+            send_detachment_email(self.worker_employment_id, self.admin_id)
 
 
 class TestTemporaryEmployment(BaseTest):
