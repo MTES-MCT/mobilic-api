@@ -13,7 +13,7 @@ from app.helpers.regulations_utils import (
     Break,
 )
 from app.helpers.time import to_datetime
-from app.models.activity import ActivityType
+from app.models.activity import Activity, ActivityType
 from app.models.regulation_check import RegulationCheck, RegulationCheckType
 from app.models.regulatory_alert import RegulatoryAlert
 
@@ -101,6 +101,7 @@ def compute_regulations_per_day(
             regulation_check,
             day_start_time,
             business,
+            user,
         )
 
         if not success:
@@ -116,12 +117,17 @@ def compute_regulations_per_day(
 
 
 def check_min_daily_rest(
-    activity_groups, regulation_check, day_to_check_start_time, business
+    activity_groups, regulation_check, day_to_check_start_time, business, user
 ):
     dict_variables = resolve_variables(regulation_check.variables, business)
     LONG_BREAK_DURATION_IN_HOURS = dict_variables[
         "LONG_BREAK_DURATION_IN_HOURS"
     ]
+    # Reduced rest requirement granted, for eligible businesses, on activities
+    # done in double crew (resolves to None where the business isn't eligible).
+    LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW = dict_variables.get(
+        "LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW"
+    )
     extra = dict(min_daily_break_in_hours=LONG_BREAK_DURATION_IN_HOURS)
 
     all_activities = []
@@ -131,14 +137,28 @@ def check_min_daily_rest(
     if len(all_activities) == 0:
         success = True
     else:
-        long_breaks = get_long_breaks(all_activities, regulation_check)
+        double_crew_activity_ids = _activity_ids_with_double_crew(
+            all_activities, user
+        )
+        long_breaks, final_stretch_required_rest_hours = get_long_breaks(
+            all_activities,
+            LONG_BREAK_DURATION_IN_HOURS,
+            double_crew_activity_ids,
+            LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW,
+        )
 
-        # We consider the end of the last period as the beginning of a long break.
+        # We consider the end of the last period as the beginning of a long
+        # break still to come. It must satisfy the same requirement as the
+        # stretch it closes: the max required rest accumulated over that
+        # still-open stretch (see get_long_breaks) - per product decision,
+        # a single solo activity anywhere in a stretch cancels the reduced
+        # double-crew threshold for the whole stretch.
         long_breaks.append(
             Break(
                 start_time=activity_groups[-1].end_time,
                 end_time=activity_groups[-1].end_time
-                + timedelta(hours=LONG_BREAK_DURATION_IN_HOURS),
+                + timedelta(hours=final_stretch_required_rest_hours),
+                required_rest_hours=final_stretch_required_rest_hours,
             )
         )
 
@@ -180,9 +200,12 @@ def check_min_daily_rest(
                     if a.start_time >= previous_long_break.end_time
                 ]
 
+            # Use this break's own required rest (it may be the reduced
+            # double-crew one) rather than the flat default, so a
+            # double-crew stretch is judged against its own, looser cutoff.
             cover_period_start = (
                 long_break.start_time
-                + timedelta(hours=LONG_BREAK_DURATION_IN_HOURS)
+                + timedelta(hours=long_break.required_rest_hours)
                 - timedelta(days=1)
             )
             activities_not_covered_by_long_break = [
@@ -236,12 +259,28 @@ def get_longest_inner_break(activities):
     return candidates[-1]
 
 
-def get_long_breaks(activities, regulation_check):
-    LONG_BREAK_DURATION_IN_HOURS = regulation_check.variables[
-        "LONG_BREAK_DURATION_IN_HOURS"
-    ]
+def get_long_breaks(
+    activities,
+    long_break_duration_in_hours,
+    double_crew_activity_ids=None,
+    double_crew_long_break_duration_in_hours=None,
+):
+    """Find the long breaks (valid daily rests) within `activities`, and
+    also report the required-rest threshold still open for the final,
+    not-yet-closed stretch (the caller needs it to validate whatever rest
+    comes after the last logged activity).
+
+    Product decision: when a continuous work stretch (no rest long enough
+    to close it) mixes double-crew and solo activities, the rest it owes
+    is the MAX of what each of its activities would individually require -
+    the strictest activity wins for the whole stretch, so a single solo
+    activity anywhere in it cancels the reduced double-crew threshold.
+    """
+    double_crew_activity_ids = double_crew_activity_ids or set()
     previous_activity = None
     long_breaks = []
+    # Max required-rest-hours accumulated so far over the still-open stretch.
+    stretch_required_rest_hours = None
 
     for activity in activities:
         if previous_activity:
@@ -249,16 +288,34 @@ def get_long_breaks(activities, regulation_check):
                 activity.start_time - previous_activity.end_time
             ).total_seconds()
 
-            if pause_duration >= LONG_BREAK_DURATION_IN_HOURS * HOUR:
+            if pause_duration >= stretch_required_rest_hours * HOUR:
                 long_breaks.append(
                     Break(
                         start_time=previous_activity.end_time,
                         end_time=activity.start_time,
+                        required_rest_hours=stretch_required_rest_hours,
                     )
                 )
+                # A valid rest closes the stretch; a new one starts here.
+                stretch_required_rest_hours = None
+
+        activity_required_rest_hours = (
+            double_crew_long_break_duration_in_hours
+            if (
+                double_crew_long_break_duration_in_hours is not None
+                and activity.id in double_crew_activity_ids
+            )
+            else long_break_duration_in_hours
+        )
+        stretch_required_rest_hours = (
+            activity_required_rest_hours
+            if stretch_required_rest_hours is None
+            else max(stretch_required_rest_hours, activity_required_rest_hours)
+        )
+
         previous_activity = activity
 
-    return long_breaks
+    return long_breaks, stretch_required_rest_hours
 
 
 def _unique_sorted_activities(sorted_activity_groups):
@@ -271,6 +328,45 @@ def _unique_sorted_activities(sorted_activity_groups):
     all_activities = list(activities_by_id.values())
     all_activities.sort(key=lambda x: x.start_time)
     return all_activities
+
+
+def _activity_ids_with_double_crew(all_activities, user):
+    """An activity is "double crew" when another user logged an activity on
+    the same mission that overlaps it in time (i.e. they worked together).
+    """
+    mission_ids = {a.mission_id for a in all_activities}
+    if not mission_ids:
+        return set()
+
+    co_driver_activities_by_mission = {}
+    for co_driver_activity in Activity.query.filter(
+        Activity.mission_id.in_(mission_ids),
+        Activity.user_id != user.id,
+        Activity.dismissed_at.is_(None),
+    ).all():
+        co_driver_activities_by_mission.setdefault(
+            co_driver_activity.mission_id, []
+        ).append(co_driver_activity)
+
+    double_crew_ids = set()
+    for activity in all_activities:
+        activity_end = activity.end_time or datetime.now()
+        for co_driver_activity in co_driver_activities_by_mission.get(
+            activity.mission_id, []
+        ):
+            co_driver_end = co_driver_activity.end_time or datetime.now()
+            # Interval overlap test: two periods [start, end) intersect iff
+            # each one starts before the other ends.
+            if (
+                co_driver_activity.start_time < activity_end
+                and co_driver_end > activity.start_time
+            ):
+                # One overlapping co-driver activity is enough to qualify;
+                # no need to check the rest for this activity.
+                double_crew_ids.add(activity.id)
+                break
+
+    return double_crew_ids
 
 
 def _activity_ids_resetting_after_long_break(all_activities, long_breaks):
@@ -404,7 +500,9 @@ def check_max_work_day_time(activity_groups, regulation_check, business):
     if not all_activities:
         return ComputationResult(success=True, extra=None)
 
-    long_breaks = get_long_breaks(all_activities, regulation_check)
+    long_breaks, _ = get_long_breaks(
+        all_activities, dict_variables["LONG_BREAK_DURATION_IN_HOURS"]
+    )
     reset_activity_ids = _activity_ids_resetting_after_long_break(
         all_activities, long_breaks
     )
@@ -619,7 +717,7 @@ DAILY_REGULATION_CHECKS = {
         filter_work_days_to_current_and_next_day,
     ],
     RegulationCheckType.MAXIMUM_WORK_DAY_TIME: [
-        lambda activity_groups, regulation_check, _, business: check_max_work_day_time(
+        lambda activity_groups, regulation_check, _, business, user: check_max_work_day_time(
             activity_groups, regulation_check, business
         ),
         filter_work_days_to_current_day,
@@ -627,20 +725,20 @@ DAILY_REGULATION_CHECKS = {
     # this regulation check is now deprecated and should be ignored based on its date_application_end value
     # we keep it here in case we need to back compute regulatory alerts prior to NATINF 35187
     RegulationCheckType.MINIMUM_WORK_DAY_BREAK: [
-        lambda activity_groups, regulation_check, _, business: check_min_work_day_break(
+        lambda activity_groups, regulation_check, _, business, user: check_min_work_day_break(
             activity_groups, regulation_check, business
         ),
         filter_work_days_to_current_day,
     ],
     # same as above
     RegulationCheckType.MAXIMUM_UNINTERRUPTED_WORK_TIME: [
-        lambda activity_groups, regulation_check, _, business: check_max_uninterrupted_work_time(
+        lambda activity_groups, regulation_check, _, business, user: check_max_uninterrupted_work_time(
             activity_groups, regulation_check, business
         ),
         filter_work_days_to_current_day,
     ],
     RegulationCheckType.ENOUGH_BREAK: [
-        lambda activity_groups, regulation_check, _, business: check_has_enough_break(
+        lambda activity_groups, regulation_check, _, business, user: check_has_enough_break(
             activity_groups, regulation_check, business
         ),
         filter_work_days_to_current_day,
