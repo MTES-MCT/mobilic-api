@@ -1,12 +1,38 @@
-from app import app, mailer
+from app import app, db, mailer
 from app.helpers.celery import celery
 from app.helpers.mail import InvalidEmailAddressError
 from app.models import User
 from app.models.employment import Employment
 
 
-@celery.task(autoretry_for=(Exception,), retry_backoff=True, max_retries=5)
-def send_detachment_email(employment_id, admin_id, request_date=None):
+def release_detachment_cooldown(employment_id, sent_at):
+    db.session.rollback()
+    employment = Employment.query.get(employment_id)
+    detachment_request = employment and employment.detachment_request
+    if (
+        detachment_request
+        and detachment_request.get("last_sent_at") == sent_at
+    ):
+        employment.detachment_request = {
+            **detachment_request,
+            "last_sent_at": None,
+        }
+        db.session.commit()
+
+
+# Waits 1, 2, 4, 8, 16, 32 then 60 min (x4) between attempts: ~5 hours,
+# enough to cover a Mailjet maintenance
+@celery.task(
+    bind=True,
+    autoretry_for=(Exception,),
+    retry_backoff=60,
+    retry_backoff_max=3600,
+    retry_jitter=False,
+    max_retries=10,
+)
+def send_detachment_email(
+    self, employment_id, admin_id, sent_at, request_date=None
+):
     """Send the detachment request (or relance, when request_date is set)
     to a single admin. One task per admin so that a retry never re-sends
     the email to admins who already received it."""
@@ -28,3 +54,7 @@ def send_detachment_email(employment_id, admin_id, request_date=None):
             app.logger.warning(
                 f"Invalid email address for admin {admin_id} (employment {employment_id})"
             )
+        except Exception:
+            if self.request.retries >= self.max_retries:
+                release_detachment_cooldown(employment_id, sent_at)
+            raise

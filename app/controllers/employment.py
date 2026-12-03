@@ -1486,7 +1486,7 @@ class RequestDetachment(AuthenticatedMutation):
         if not app.config["DISABLE_EMAIL"]:
             for admin_id in admin_ids:
                 send_detachment_email.delay(
-                    employment.id, admin_id, request_date
+                    employment.id, admin_id, now_ts, request_date
                 )
 
         return employment
