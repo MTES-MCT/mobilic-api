@@ -200,8 +200,7 @@ class Activity(UserEventBaseModel, Dismissable, Period):
 
         if new == old:
             app.logger.warning(
-                "No changes detected for the activity",
-                extra={"to_secondary_slack_channel": True},
+                "No changes detected for the activity"
             )
             return None
 
