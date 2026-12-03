@@ -2,6 +2,7 @@ from datetime import date, datetime, timedelta
 from unittest.mock import patch
 
 from celery.exceptions import Retry
+from kombu.exceptions import OperationalError
 
 from app import app, db, mailer
 from app.helpers.mail import InvalidEmailAddressError, MailjetError
@@ -840,12 +841,13 @@ class TestRequestDetachment(BaseTest):
             response["errors"][0]["extensions"]["code"],
         )
 
-    def _request_detachment_with_emails_enabled(self):
+    def _request_detachment_with_emails_enabled(self, delay_side_effect=None):
         app.config["DISABLE_EMAIL"] = False
         try:
             with patch(
                 "app.controllers.employment.send_detachment_email"
             ) as mock_task:
+                mock_task.delay.side_effect = delay_side_effect
                 response = make_authenticated_request(
                     time=datetime.now(),
                     submitter_id=self.worker_id,
@@ -894,6 +896,21 @@ class TestRequestDetachment(BaseTest):
             sent_at,
             past.strftime("%d/%m/%Y"),
         )
+
+    def test_request_releases_cooldown_when_enqueue_fails(self):
+        response, _ = self._request_detachment_with_emails_enabled(
+            delay_side_effect=OperationalError("Redis unavailable")
+        )
+
+        self.assertEqual(
+            "INTERNAL_SERVER_ERROR",
+            response["errors"][0]["extensions"]["code"],
+        )
+        detachment_request = Employment.query.get(
+            self.worker_employment_id
+        ).detachment_request
+        self.assertIsNotNone(detachment_request["requested_at"])
+        self.assertIsNone(detachment_request["last_sent_at"])
 
     def test_task_sends_to_single_admin(self):
         with patch.object(
