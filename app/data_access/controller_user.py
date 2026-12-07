@@ -100,3 +100,12 @@ class ControllerUserOutput(BaseSQLAlchemyObjectType):
     def resolve_organizational_phone(self, info):
         contact = self.organizational_unit_contact
         return contact.phone_number if contact else None
+
+    organizational_unit_contact_id = graphene.Field(
+        graphene.Int,
+        required=False,
+        description="Identifiant de l'organisme rattaché (null tant que non résolu)",
+    )
+
+    def resolve_organizational_unit_contact_id(self, info):
+        return self.organizational_unit_contact_id

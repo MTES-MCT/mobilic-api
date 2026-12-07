@@ -44,6 +44,7 @@ from app.seed.factories import (
     CompanyFactory,
     EmploymentFactory,
     ControllerUserFactory,
+    OrganizationalUnitContactFactory,
 )
 from app.seed.helpers import AuthenticatedUserContext
 from app.seed.scenarios import run_scenario_busy_admin

@@ -1,3 +1,4 @@
+import difflib
 import re
 import unicodedata
 
@@ -29,6 +30,23 @@ def _expand_with_known_aliases(normalized_target):
     return variants
 
 
+def _find_contact_for_already_resolved_colleague(organizational_unit):
+    """If another controller with the exact same raw AgentConnect claim is
+    already resolved (whether by auto-matching or manual selection), reuse
+    their contact."""
+    from app.models.controller_user import ControllerUser
+
+    resolved_colleague = ControllerUser.query.filter(
+        ControllerUser.organizational_unit == organizational_unit,
+        ControllerUser.organizational_unit_contact_id.isnot(None),
+    ).first()
+    return (
+        resolved_colleague.organizational_unit_contact
+        if resolved_colleague
+        else None
+    )
+
+
 def find_matching_organizational_unit_contact(organizational_unit):
     from app.models.organizational_unit_contact import (
         OrganizationalUnitContact,
@@ -36,6 +54,12 @@ def find_matching_organizational_unit_contact(organizational_unit):
 
     if not organizational_unit:
         return None
+
+    colleague_contact = _find_contact_for_already_resolved_colleague(
+        organizational_unit
+    )
+    if colleague_contact is not None:
+        return colleague_contact
 
     normalized_target = normalize_organizational_unit_label(
         organizational_unit
@@ -67,3 +91,39 @@ def find_matching_organizational_unit_contact(organizational_unit):
         )
     ]
     return maximal_matches[0] if len(maximal_matches) == 1 else None
+
+
+def get_unclaimed_organizational_unit_contacts():
+    from app.models.controller_user import ControllerUser
+    from app.models.organizational_unit_contact import (
+        OrganizationalUnitContact,
+    )
+
+    claimed_contact_ids = ControllerUser.query.filter(
+        ControllerUser.organizational_unit_contact_id.isnot(None)
+    ).with_entities(ControllerUser.organizational_unit_contact_id)
+    return OrganizationalUnitContact.query.filter(
+        ~OrganizationalUnitContact.id.in_(claimed_contact_ids)
+    ).all()
+
+
+def rank_organizational_unit_contact_candidates(
+    organizational_unit_claim, candidates
+):
+    normalized_claim = normalize_organizational_unit_label(
+        organizational_unit_claim
+    )
+    scored = [
+        (
+            contact,
+            difflib.SequenceMatcher(
+                None,
+                normalized_claim,
+                normalize_organizational_unit_label(
+                    contact.organizational_unit
+                ),
+            ).ratio(),
+        )
+        for contact in candidates
+    ]
+    return sorted(scored, key=lambda pair: pair[1], reverse=True)
