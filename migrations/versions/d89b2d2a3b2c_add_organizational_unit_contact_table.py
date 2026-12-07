@@ -1,7 +1,7 @@
 """add_organizational_unit_contact_table
 
 Revision ID: d89b2d2a3b2c
-Revises: e7a3c9d1b2f4
+Revises: c4e8a2f1d7b3
 Create Date: 2026-08-19 15:12:38.534524
 
 """
@@ -9,10 +9,9 @@ Create Date: 2026-08-19 15:12:38.534524
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
 revision = "d89b2d2a3b2c"
-down_revision = "e7a3c9d1b2f4"
+down_revision = "c4e8a2f1d7b3"
 branch_labels = None
 depends_on = None
 
