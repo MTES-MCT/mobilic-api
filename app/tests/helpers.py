@@ -890,6 +890,9 @@ class ApiRequests:
               node {
                 id
                 name
+                activities {
+                  userId
+                }
               }
             }
           }
