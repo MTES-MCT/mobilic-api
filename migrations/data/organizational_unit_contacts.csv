@@ -3,13 +3,13 @@ CRSA EST IDF,rue de Paris 77400 Pomponne,,
 CRSA NORD IDF,"46, rue Flammarion 95170 Deuil-la-Barre",,
 CRSA OUEST IDF,"La Vaucressonnière 01, place du Général Leclerc  CS 70005 – 92423 Vaucresson Cedex",,
 CRSA SUD IDF,"01, rue de Migneaux BP 117 – 91300 Massy",,
-DREETS-ARA,"1 boulevard Vivier Merle, Tour SwissLife, 69443 LYON Cedex 03",DREETS-ARA.Direction@dreets.gouv.fr,04.72.68.29.00,130029317
-DREETS-CVL,"12 place de l'etape, CS 85809 45058 ORLEANS CEDEX 1",dreets-cvl.direction@dreets.gouv.fr,06.62.86.00.24,130029242
-DREETS-GE,6 rue Gustave-Adolphe Hirn 67087 STRASBOURG Cedex,dreets-ge.direction@dreets.gouv.fr,03.88.75.86.86,130029192
-DREETS-HDF,Les Arcades de Flandre 70 rue Saint Sauveur BP 30502 59022 LILLE CEDEX,hdf.direction@dreets.gouv.fr,03.20.96.48.60,130029218
-DREETS-NORM,38 cours Clemenceau 76100 ROUEN,norm.direction@dreets.gouv.fr,02.31.47.73.00,130029267,
-DREETS-OC,"1 place Emile BLOUIN CS 90007, 31952 TOULOUSE Cedex 9",dreets-oc.direction@dreets.gouv.fr,09.88.88.80.80,130029309
-DREETS-PACA,"23/25 rue Borde, 13285 MARSEILLE",paca.direction@dreets.gouv.fr,04.86.67.32.00,130029176
+DREETS-ARA,"1 boulevard Vivier Merle, Tour SwissLife, 69443 LYON Cedex 03",DREETS-ARA.Direction@dreets.gouv.fr,04 72 68 29 00,130029317
+DREETS-CVL,"12 place de l'etape, CS 85809 45058 ORLEANS CEDEX 1",dreets-cvl.direction@dreets.gouv.fr,06 62 86 00 24,130029242
+DREETS-GE,6 rue Gustave-Adolphe Hirn 67087 STRASBOURG Cedex,dreets-ge.direction@dreets.gouv.fr,03 88 75 86 86,130029192
+DREETS-HDF,Les Arcades de Flandre 70 rue Saint Sauveur BP 30502 59022 LILLE CEDEX,hdf.direction@dreets.gouv.fr,03 20 96 48 60,130029218
+DREETS-NORM,38 cours Clemenceau 76100 ROUEN,norm.direction@dreets.gouv.fr,02 31 47 73 00,130029267,
+DREETS-OC,"1 place Emile BLOUIN CS 90007, 31952 TOULOUSE Cedex 9",dreets-oc.direction@dreets.gouv.fr,09 88 88 80 80,130029309
+DREETS-PACA,"23/25 rue Borde, 13285 MARSEILLE",paca.direction@dreets.gouv.fr,04 86 67 32 00,130029176
 AIN/DDETS,34 avenue des Belges - 01012 Bourg-en-Bresse cedex,ddets-direction@ain.gouv.fr,04 74 45 91 39,130028970
 ALLIER/DDETSPP,"20, rue Aristide Briand CS 60042 - 03402 YZEURE",ddetspp@allier.gouv.fr,04 70 48 35 00,130028996
 CANTAL/DDETSPP,1 rue de l'olmet BP 739 - 15007 AURILLAC Cedex,ddetspp-direction@cantal.gouv.fr,04 63 27 32 00,130028806
@@ -95,3 +95,8 @@ DREAL Occitanie,"Cité administrative, 1 place Émile-Blouin, CS 10008, 31952 To
 DREAL Pays Loire,"5 rue Françoise Giroud, CS 16326, 44263 Nantes Cedex 2",dreal-paysdelaLoire@developpement-durable.gouv.fr,02 72 74 77 23,130006109
 DREAL PACA,"36 Boulevard des Dames, 13002 Marseille",DREAL-Provence-Alpes-Cote-d-Azur@developpement durable.gouv.fr,04 88 22 61 00,130006380
 DRIEAT IF,"21-23 rue Miollis, 75732 Paris Cedex 15",drieat-if@developpement-durable.gouv.fr,01 87 36 45 00,130029325
+DEAL Guadeloupe,"Route de Saint-Phy, BP 54, 97102 Basse-Terre Cedex",deal-guadeloupe@developpement-durable.gouv.fr,,130013915
+DGTM Guyane,"Route du Vieux-Port, CS 76003, 97306 Cayenne Cedex",deal-guyane@developpement-durable.gouv.fr,,130026586
+DEAL Martinique,"Pointe de Jaham, BP 7212, 97274 Schœlcher Cedex",deal-martinique@developpement-durable.gouv.fr,05 96 59 57 00,130014236
+DEAL Réunion,"2 rue Juliette-Dodu, 97706 Saint-Denis Cedex",deal-reunion@developpement-durable.gouv.fr,,130014368
+DEALM Mayotte,"Terre plein de M'tsapéré, 97600 Mamoudzou",dealm-mayotte@developpement-durable.gouv.fr,,130017395
