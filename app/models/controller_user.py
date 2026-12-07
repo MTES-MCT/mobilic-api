@@ -10,6 +10,12 @@ class ControllerUser(BaseModel, RandomNineIntId):
     agent_connect_id = db.Column(db.String(255), unique=True, nullable=False)
     agent_connect_info = db.Column(JSONB(none_as_null=True), nullable=True)
     organizational_unit = db.Column(db.String(255), nullable=False)
+    organizational_unit_contact_id = db.Column(
+        db.Integer,
+        db.ForeignKey("organizational_unit_contact.id"),
+        nullable=True,
+    )
+    organizational_unit_contact = db.relationship("OrganizationalUnitContact")
     greco_id = db.Column(db.String(255), nullable=True)
     email = db.Column(db.String(255), nullable=True, default=None)
     first_name = db.Column(db.String(255), nullable=False)
@@ -56,17 +62,3 @@ class ControllerUser(BaseModel, RandomNineIntId):
     @property
     def is_ctt(self):
         return bool(self._is_ctt())
-
-    @property
-    def organizational_unit_contact(self):
-        from app.models.organizational_unit_contact import (
-            OrganizationalUnitContact,
-        )
-
-        if not hasattr(self, "_organizational_unit_contact"):
-            self._organizational_unit_contact = (
-                OrganizationalUnitContact.query.filter_by(
-                    organizational_unit=self.organizational_unit
-                ).one_or_none()
-            )
-        return self._organizational_unit_contact

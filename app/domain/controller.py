@@ -8,6 +8,9 @@ from app.helpers.errors import (
     AgentConnectIdpNotAllowedError,
     AgentConnectOrganizationalUnitError,
 )
+from app.helpers.organizational_unit_matching import (
+    find_matching_organizational_unit_contact,
+)
 
 
 def check_idp_allowed(ac_info):
@@ -34,6 +37,9 @@ def create_controller_user(ac_info):
         email=clean_email_string(ac_info.get("email")),
         agent_connect_info=ac_info,
         organizational_unit=ac_info.get("organizational_unit"),
+        organizational_unit_contact=find_matching_organizational_unit_contact(
+            ac_info.get("organizational_unit")
+        ),
     )
     db.session.add(controller)
     db.session.flush()
@@ -47,6 +53,10 @@ def update_controller_user(controller, ac_info):
     organizational_unit = ac_info.get("organizational_unit")
     if organizational_unit:
         controller.organizational_unit = organizational_unit
+        if controller.organizational_unit_contact_id is None:
+            controller.organizational_unit_contact = (
+                find_matching_organizational_unit_contact(organizational_unit)
+            )
 
 
 def get_controller_from_ac_info(ac_info):
