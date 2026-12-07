@@ -105,7 +105,8 @@ def log_activity_(input):
         user=user,
         mission=mission,
         reception_time=reception_time,
-        event_time=input["start_time"],
+        creation_time=input.get("creation_time"),
+        written_times=[input["start_time"], input.get("end_time")],
         context=input.get("context"),
     )
 
@@ -259,12 +260,21 @@ def edit_activity(
     if cancel:
         activity_to_update.dismiss(reception_time, context)
     else:
+        changed_times = [
+            new
+            for new, old in (
+                (start_time, activity_to_update.start_time),
+                (end_time, activity_to_update.end_time),
+            )
+            if new and (old is None or abs((new - old).total_seconds()) >= 60)
+        ]
         check_past_registration_motif(
             submitter=current_user,
             user=activity_to_update.user,
             mission=mission,
             reception_time=reception_time,
-            event_time=start_time or activity_to_update.start_time,
+            creation_time=creation_time,
+            written_times=changed_times,
             context=context,
         )
         updates = {}

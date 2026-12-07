@@ -31,13 +31,22 @@ def past_registration_requires_motif(reception_time, event_time):
 
 
 def check_past_registration_motif(
-    submitter, user, mission, reception_time, event_time, context
+    submitter,
+    user,
+    mission,
+    reception_time,
+    creation_time,
+    written_times,
+    context,
 ):
     if not submitter or not user or submitter.id != user.id:
         return
     if mission is not None and mission.past_registration_justification:
         return
-    if not past_registration_requires_motif(reception_time, event_time):
+    input_time = min(creation_time or reception_time, reception_time)
+    if not any(
+        past_registration_requires_motif(input_time, t) for t in written_times
+    ):
         return
     motif = context.get("comment") if isinstance(context, dict) else None
     if not motif:
