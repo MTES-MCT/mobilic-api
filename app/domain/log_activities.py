@@ -48,7 +48,11 @@ def check_past_registration_motif(
         past_registration_requires_motif(input_time, t) for t in written_times
     ):
         return
-    motif = context.get("comment") if isinstance(context, dict) else None
+    motif = (
+        context.get("comment") or context.get("userComment")
+        if isinstance(context, dict)
+        else None
+    )
     if not motif:
         raise MissingPastRegistrationMotifError()
     if motif not in MOTIF_VALUES:
