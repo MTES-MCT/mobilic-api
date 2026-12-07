@@ -105,6 +105,7 @@ class TestEditActivities(TestLogActivities):
                                 activity_id=activity_to_edit.id,
                                 start_time=new_activity_time,
                                 end_time=new_activity_end_time,
+                                context={"comment": "oubli"},
                             )
                             if (new_activity_time or new_activity_end_time)
                             else dict(activity_id=activity_to_edit.id)
@@ -190,6 +191,7 @@ class TestEditActivities(TestLogActivities):
                         activity_id=activity_to_edit.id,
                         start_time=new_activity_time,
                         end_time=new_activity_end_time,
+                        context={"comment": "oubli"},
                     )
                     if (new_activity_time or new_activity_end_time)
                     else dict(activity_id=activity_to_edit.id)
@@ -485,6 +487,53 @@ class TestEditActivityPastRegistrationMotif(BaseTest):
             now, activity, new_start, context={"comment": "oubli"}
         )
         self.assertIsNone(accepted.get("errors"))
+
+    def _set_end(self, now, activity, start, end, creation_time=None):
+        return make_authenticated_request(
+            time=now,
+            submitter_id=self.worker.id,
+            query=ApiRequests.edit_activity,
+            variables=dict(
+                activity_id=activity.id,
+                start_time=start,
+                end_time=end,
+                creation_time=creation_time,
+            ),
+        )
+
+    def test_live_break_on_long_activity_needs_no_motif(self):
+        start = datetime(2020, 2, 7, 9)
+        activity = self._own_activity(start)
+        now = datetime(2020, 2, 7, 11)
+
+        response = self._set_end(now, activity, start, now)
+
+        self.assertIsNone(response.get("errors"))
+
+    def test_moving_end_into_past_window_requires_motif(self):
+        start = datetime(2020, 2, 7, 9)
+        activity = self._own_activity(start)
+
+        response = self._set_end(
+            datetime(2020, 2, 7, 12), activity, start, datetime(2020, 2, 7, 10)
+        )
+
+        self._assert_error_code(response, "MISSING_PAST_REGISTRATION_MOTIF")
+
+    def test_offline_break_replay_uses_client_creation_time(self):
+        start = datetime(2020, 2, 7, 9)
+        activity = self._own_activity(start)
+        tapped_at = datetime(2020, 2, 7, 11)
+
+        response = self._set_end(
+            datetime(2020, 2, 7, 11, 30),
+            activity,
+            start,
+            tapped_at,
+            creation_time=tapped_at,
+        )
+
+        self.assertIsNone(response.get("errors"))
 
     def test_motif_outside_enum_when_editing_is_rejected(self):
         now = datetime(2020, 2, 7, 12)

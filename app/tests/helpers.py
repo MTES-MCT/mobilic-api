@@ -176,9 +176,9 @@ class ApiRequests:
     """
 
     edit_activity = """
-        mutation ($activityId: Int!, $startTime: TimeStamp, $endTime: TimeStamp, $context: GenericScalar) {
+        mutation ($activityId: Int!, $startTime: TimeStamp, $endTime: TimeStamp, $context: GenericScalar, $creationTime: TimeStamp) {
             activities {
-                editActivity (activityId: $activityId, startTime: $startTime, endTime: $endTime, context: $context) {
+                editActivity (activityId: $activityId, startTime: $startTime, endTime: $endTime, context: $context, creationTime: $creationTime) {
                     id
                     type
                 }
@@ -1542,7 +1542,10 @@ def _log_activities_in_mission(
             time=submission_time,
             submitter_id=submitter.id,
             query=ApiRequests.create_mission,
-            variables={"company_id": company.id},
+            variables={
+                "company_id": company.id,
+                "past_registration_justification": "oubli",
+            },
         )
         mission_id = create_mission_response["data"]["activities"][
             "createMission"
@@ -1563,10 +1566,11 @@ def _log_activities_in_mission(
             _dict_variables["switch"] = False
             _dict_variables["end_time"] = wp.end_time
 
-        make_authenticated_request(
+        response = make_authenticated_request(
             time=submission_time,
             submitter_id=submitter.id,
             query=ApiRequests.log_activity,
             variables=_dict_variables,
         )
+        assert not response.get("errors"), response["errors"]
     return mission_id

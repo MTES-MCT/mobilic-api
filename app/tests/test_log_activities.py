@@ -520,6 +520,39 @@ class TestPastRegistrationMotif(BaseTest):
         )
         self.assertFalse(past_registration_requires_motif(ref, None))
 
+    def _log_with_creation_time(self, received_at, start_time, creation_time):
+        mission_id = self._create_mission(start_time)
+        return make_authenticated_request(
+            time=received_at,
+            submitter_id=self.worker.id,
+            query=ApiRequests.log_activity,
+            variables=dict(
+                start_time=start_time,
+                creation_time=creation_time,
+                mission_id=mission_id,
+                type=ActivityType.WORK,
+                switch=True,
+            ),
+        )
+
+    def test_offline_replay_uses_client_creation_time(self):
+        tapped_at = datetime(2020, 2, 7, 9)
+
+        response = self._log_with_creation_time(
+            datetime(2020, 2, 7, 9, 30), tapped_at, tapped_at
+        )
+
+        self.assertIsNone(response.get("errors"))
+
+    def test_creation_time_after_reception_is_ignored(self):
+        response = self._log_with_creation_time(
+            datetime(2020, 2, 7, 9, 30),
+            datetime(2020, 2, 7, 9),
+            datetime(2020, 2, 8, 10),
+        )
+
+        self._assert_error_code(response, "MISSING_PAST_REGISTRATION_MOTIF")
+
     def test_no_motif_required_when_mission_already_justified(self):
         now = datetime(2020, 2, 7, 10)
         mission_id = self._create_mission(
