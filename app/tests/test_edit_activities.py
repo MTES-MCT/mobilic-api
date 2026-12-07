@@ -535,6 +535,19 @@ class TestEditActivityPastRegistrationMotif(BaseTest):
 
         self.assertIsNone(response.get("errors"))
 
+    def test_admin_interface_motif_key_is_accepted(self):
+        now = datetime(2020, 2, 7, 12)
+        activity = self._own_activity(now)
+
+        response = self._edit(
+            now,
+            activity,
+            datetime(2020, 2, 7, 11),
+            context={"userComment": "oubli"},
+        )
+
+        self.assertIsNone(response.get("errors"))
+
     def test_motif_outside_enum_when_editing_is_rejected(self):
         now = datetime(2020, 2, 7, 12)
         activity = self._own_activity(now)
