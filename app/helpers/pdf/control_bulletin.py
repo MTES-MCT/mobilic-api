@@ -71,7 +71,7 @@ def generate_control_bulletin_pdf(control):
     return pdf
 
 
-def _generate_part_one(control):
+def _get_business_types(control):
     # Déterminer le(s) type(s) d'activités à afficher dans le BDC
     is_control_mobilic = control.control_type == ControlType.mobilic
     if is_control_mobilic:
@@ -83,52 +83,59 @@ def _generate_part_one(control):
         business = get_default_business(business_id=business_id)
         business_ids = [business.id]
     businesses = Business.query.filter(Business.id.in_(business_ids)).all()
-    business_types = ", ".join(
-        list(set([b.transport_type.name for b in businesses]))
-    )
+    return ", ".join(list(set([b.transport_type.name for b in businesses])))
 
+
+def _get_controller_contact_info(controller):
+    contact = controller.organizational_unit_contact
+    controller_address = contact.address if contact and contact.address else ""
+    controller_phone = (
+        contact.phone_number if contact and contact.phone_number else ""
+    )
+    controller_email = contact.email if contact and contact.email else ""
+    return controller_address, controller_phone, controller_email
+
+
+def _get_controller_signature(controller):
+    if controller._is_ctt() or controller._is_mi():
+        return controller.greco_id or "-"
+    return f"{controller.last_name} {controller.first_name}"
+
+
+def _get_controller_bulletin_info(control):
     # Signature de l'agent
     # CTT=greco id
     # MI=greco id (anonymisation)
     # IT=nom de l'agent
-    controller_service = ""
-    controller_email = ""
-    controller_address = ""
-    controller_phone = ""
-
     if not control.controller_user:
-        controller_signature = "-"
-    else:
-        controller = control.controller_user
+        return "", "", "", "", "-"
 
-        if controller.organizational_unit:
-            controller_service = controller.organizational_unit
+    controller = control.controller_user
+    controller_service = controller.organizational_unit or ""
+    (
+        controller_address,
+        controller_phone,
+        controller_email,
+    ) = _get_controller_contact_info(controller)
+    controller_signature = _get_controller_signature(controller)
 
-        contact = controller.organizational_unit_contact
-        controller_address = (
-            contact.address if contact and contact.address else ""
-        )
-        controller_phone = (
-            contact.phone_number if contact and contact.phone_number else ""
-        )
-        controller_email = contact.email if contact and contact.email else ""
-
-        if controller._is_ctt() or controller._is_mi():
-            controller_signature = controller.greco_id or "-"
-        else:
-            controller_signature = (
-                f"{controller.last_name} {controller.first_name}"
-            )
-
-    birth_date_str = control.control_bulletin.get("user_birth_date")
-    formatted_birth_date = (
-        datetime.strptime(birth_date_str, "%Y-%m-%d").strftime("%d/%m/%Y")
-        if birth_date_str
-        else "-"
+    return (
+        controller_service,
+        controller_email,
+        controller_address,
+        controller_phone,
+        controller_signature,
     )
 
-    printed_vehicle_weight_value = "-"
 
+def _get_formatted_birth_date(control):
+    birth_date_str = control.control_bulletin.get("user_birth_date")
+    if not birth_date_str:
+        return "-"
+    return datetime.strptime(birth_date_str, "%Y-%m-%d").strftime("%d/%m/%Y")
+
+
+def _get_printed_vehicle_weight(control):
     # Détermine la valeur du poids de véhicule à afficher (Poids réel "real_vehicle_weight", PTAC, PV ou '-' si pas de valeur renseignée)
     if (
         control.control_bulletin
@@ -136,13 +143,27 @@ def _generate_part_one(control):
     ):
         value = control.control_bulletin.get("real_vehicle_weight")
         formatted_value = str(value).replace(".", ",")
-        printed_vehicle_weight_value = f"{formatted_value} tonnes"
-    elif control.control_bulletin and control.control_bulletin.get(
+        return f"{formatted_value} tonnes"
+    if control.control_bulletin and control.control_bulletin.get(
         "vehicle_weight"
     ):
-        printed_vehicle_weight_value = control.control_bulletin.get(
-            "vehicle_weight"
-        )
+        return control.control_bulletin.get("vehicle_weight")
+    return "-"
+
+
+def _generate_part_one(control):
+    business_types = _get_business_types(control)
+
+    (
+        controller_service,
+        controller_email,
+        controller_address,
+        controller_phone,
+        controller_signature,
+    ) = _get_controller_bulletin_info(control)
+
+    formatted_birth_date = _get_formatted_birth_date(control)
+    printed_vehicle_weight_value = _get_printed_vehicle_weight(control)
 
     return generate_pdf_from_template(
         "control_bulletin.html",
