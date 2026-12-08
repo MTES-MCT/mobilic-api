@@ -4,75 +4,79 @@ from app.jobs import log_execution
 from app.models import OrganizationalUnitContact
 
 
+def _fetch_siren_head_office_address(organisation):
+    try:
+        siren_info = siren_api_client.get_siren_info(organisation.siren, True)
+    except (InaccessibleSirenError, UnavailableSirenAPIError) as error:
+        app.logger.warning(
+            "Could not fetch SIREN info for organizational unit %s "
+            "(SIREN %s): %s",
+            organisation.organizational_unit,
+            organisation.siren,
+            error,
+        )
+        return None
+
+    etablissements = siren_info.get("etablissements", []) if siren_info else []
+    siege = next(
+        (
+            etablissement
+            for etablissement in etablissements
+            if etablissement.get("etablissementSiege")
+        ),
+        None,
+    )
+    if not siege:
+        app.logger.warning(
+            "No head-office address found for organizational unit %s "
+            "(SIREN %s)",
+            organisation.organizational_unit,
+            organisation.siren,
+        )
+        return None
+
+    siren_address = ", ".join(
+        part.strip()
+        for part in (
+            siege.get("adresse"),
+            siege.get("adresse2"),
+            siege.get("codePostal"),
+        )
+        if part and part.strip()
+    )
+    if not siren_address:
+        app.logger.warning(
+            "Empty head-office address for organizational unit %s "
+            "(SIREN %s)",
+            organisation.organizational_unit,
+            organisation.siren,
+        )
+        return None
+
+    return siren_address
+
+
+def _compute_address_update(organisation):
+    siren_address = _fetch_siren_head_office_address(organisation)
+    if not siren_address or organisation.address == siren_address:
+        return None
+    return organisation, organisation.address, siren_address
+
+
 @log_execution
 def job_check_organisation_postal_address():
-    organisations_query = OrganizationalUnitContact.query.filter(
+    organisations = OrganizationalUnitContact.query.filter(
         OrganizationalUnitContact.siren.isnot(None)
-    )
-
-    organisations = organisations_query.all()
+    ).all()
     if not organisations:
         app.logger.warning("No organizational units found with a SIREN")
         return
 
     updates = []
-
     for organisation in organisations:
-        try:
-            siren_info = siren_api_client.get_siren_info(
-                organisation.siren, True
-            )
-        except (InaccessibleSirenError, UnavailableSirenAPIError) as error:
-            app.logger.warning(
-                "Could not fetch SIREN info for organizational unit %s "
-                "(SIREN %s): %s",
-                organisation.organizational_unit,
-                organisation.siren,
-                error,
-            )
-            continue
-
-        etablissements = (
-            siren_info.get("etablissements", []) if siren_info else []
-        )
-
-        siege = next(
-            (
-                etablissement
-                for etablissement in etablissements
-                if etablissement.get("etablissementSiege")
-            ),
-            None,
-        )
-        if not siege:
-            app.logger.warning(
-                "No head-office address found for organizational unit %s "
-                "(SIREN %s)",
-                organisation.organizational_unit,
-                organisation.siren,
-            )
-            continue
-
-        siren_address = ", ".join(
-            part.strip()
-            for part in (
-                siege.get("adresse"),
-                siege.get("adresse2"),
-                siege.get("codePostal"),
-            )
-            if part and part.strip()
-        )
-        if not siren_address:
-            app.logger.warning(
-                "Empty head-office address for organizational unit %s "
-                "(SIREN %s)",
-                organisation.organizational_unit,
-                organisation.siren,
-            )
-            continue
-
-        if organisation.address != siren_address:
-            updates.append((organisation, organisation.address, siren_address))
+        update = _compute_address_update(organisation)
+        if update is not None:
+            updates.append(update)
 
     if updates:
         for organisation, previous_address, address in updates:
