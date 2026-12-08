@@ -289,12 +289,22 @@ def create_api_key(client_id):
     db.session.commit()
 
     prefix = app.config["API_KEY_PREFIX"]
-    click.echo("*****************************************************************")
-    click.echo("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
-    click.echo("*****************************************************************")
+    click.echo(
+        "*****************************************************************"
+    )
+    click.echo(
+        "************* TOKEN TO COMMUNICATE TO THE CLIENT ****************"
+    )
+    click.echo(
+        "*****************************************************************"
+    )
     click.echo(f"{prefix}{token}")
-    click.echo("*****************************************************************")
-    click.echo("*****************************************************************")
+    click.echo(
+        "*****************************************************************"
+    )
+    click.echo(
+        "*****************************************************************"
+    )
 
 
 @app.cli.command("create_third_party_client", with_appcontext=True)
@@ -315,8 +325,12 @@ def create_third_party_client(name):
 
     prefix = app.config["API_KEY_PREFIX"]
     click.echo("*" * 65)
-    click.echo("********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************")
-    click.echo("********* THE API KEY CAN NOT BE RETRIEVED LATER ****************")
+    click.echo(
+        "********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************"
+    )
+    click.echo(
+        "********* THE API KEY CAN NOT BE RETRIEVED LATER ****************"
+    )
     click.echo("*" * 65)
     click.echo(f"Client name   : {client.name}")
     click.echo(f"Client ID     : {client.id}")
@@ -631,6 +645,7 @@ def update_ceased_activity_status():
 
 
 @app.cli.command("check_organisation_postal_address", with_appcontext=True)
+@cron_monitor("check_organisation_postal_address")
 def check_organisation_postal_address():
     job_check_organisation_postal_address()
 
