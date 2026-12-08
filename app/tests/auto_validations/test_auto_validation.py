@@ -321,21 +321,22 @@ class TestAutoValidation(BaseTest):
         auto_validation = auto_validations[0]
         self.assertTrue(auto_validation.is_admin)
 
-        # which does not get validated 2 days after because it's a sunday
-        with freeze_time(datetime(2025, 4, 20, 20, 0)):
-            job_process_auto_validations()
-
-        auto_validations = MissionAutoValidation.query.all()
-        self.assertEqual(1, len(auto_validations))
-
-        # 19 and 20 are weekends, 21 is a bank holiday so it will gets validated on 23rd after 19h00
-        with freeze_time(datetime(2025, 4, 23, 18, 0)):
-            job_process_auto_validations()
-
-        auto_validations = MissionAutoValidation.query.all()
-        self.assertEqual(1, len(auto_validations))
-
+        # still pending 2 jours ouvrés later: the delay is now 7 jours ouvrés
         with freeze_time(datetime(2025, 4, 23, 20, 0)):
+            job_process_auto_validations()
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+
+        # 7 jours ouvrés after friday 18th, skipping weekends and Easter
+        # monday (21st), the deadline falls on wednesday 30th after 19h00
+        with freeze_time(datetime(2025, 4, 30, 18, 0)):
+            job_process_auto_validations()
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+
+        with freeze_time(datetime(2025, 4, 30, 20, 0)):
             job_process_auto_validations()
 
         auto_validations = MissionAutoValidation.query.all()
@@ -366,8 +367,8 @@ class TestAutoValidation(BaseTest):
         with freeze_time(datetime(2025, 5, 13, 19, 0)):
             job_process_auto_validations()
 
-        # auto validation admin on thursday
-        with freeze_time(datetime(2025, 5, 15, 19, 30)):
+        # admin auto validation 7 jours ouvrés later, on thursday 22nd
+        with freeze_time(datetime(2025, 5, 22, 19, 30)):
             job_process_auto_validations()
 
         validations = MissionValidation.query.all()
@@ -475,7 +476,7 @@ class TestAutoValidation(BaseTest):
         with freeze_time(datetime(2025, 4, 18, 19, 0)):
             job_process_auto_validations()
 
-        with freeze_time(datetime(2025, 4, 23, 20, 0)):
+        with freeze_time(datetime(2025, 4, 30, 20, 0)):
             job_process_auto_validations()
 
         validations = MissionValidation.query.filter(
