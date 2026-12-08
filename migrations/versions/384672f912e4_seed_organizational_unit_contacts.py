@@ -7,7 +7,7 @@ Create Date: 2026-10-27 00:00:00.000000
 """
 
 import csv
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from alembic import op
@@ -44,7 +44,7 @@ def _load_rows():
 
 
 def upgrade():
-    now = datetime.utcnow()
+    now = datetime.now(tz=timezone.utc).replace(tzinfo=None)
     op.bulk_insert(
         organizational_unit_contact_table,
         [dict(row, creation_time=now) for row in _load_rows()],
