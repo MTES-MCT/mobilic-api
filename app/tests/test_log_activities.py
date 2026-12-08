@@ -64,9 +64,11 @@ class TestLogActivities(BaseTest):
             },
         )
         with test_db_changes(
-            expected_db_changes
-            if not should_fail
-            else {"mission": expected_db_changes["mission"]},
+            (
+                expected_db_changes
+                if not should_fail
+                else {"mission": expected_db_changes["mission"]}
+            ),
             watch_models=[Activity, Mission],
         ):
             create_mission_response = make_authenticated_request(
@@ -147,9 +149,11 @@ class TestLogActivities(BaseTest):
                         model=Activity,
                         before=None,
                         after=dict(
-                            type=ActivityType.DRIVE
-                            if team_mate_id == self.team_leader.id
-                            else ActivityType.SUPPORT,
+                            type=(
+                                ActivityType.DRIVE
+                                if team_mate_id == self.team_leader.id
+                                else ActivityType.SUPPORT
+                            ),
                             reception_time=second_event_time,
                             start_time=second_event_time,
                             end_time=third_event_time,
@@ -215,9 +219,11 @@ class TestLogActivities(BaseTest):
                     submitter_id=self.team_leader.id,
                     query=ApiRequests.log_activity,
                     variables=dict(
-                        type=ActivityType.DRIVE
-                        if team_mate_id == self.team_leader.id
-                        else ActivityType.SUPPORT,
+                        type=(
+                            ActivityType.DRIVE
+                            if team_mate_id == self.team_leader.id
+                            else ActivityType.SUPPORT
+                        ),
                         start_time=second_event_time,
                         mission_id=mission_id,
                         user_id=team_mate_id,

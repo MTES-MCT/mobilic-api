@@ -39,9 +39,7 @@ class NotificationCampaign(BaseModel):
     body = db.Column(db.Text, nullable=False)
 
     target_type = enum_column(CampaignTargetType, nullable=False)
-    target_user_ids = db.Column(
-        JSONB(none_as_null=True), nullable=True
-    )
+    target_user_ids = db.Column(JSONB(none_as_null=True), nullable=True)
 
     scheduled_at = db.Column(DateTimeStoredAsUTC, nullable=True)
     celery_task_id = db.Column(db.String(255), nullable=True)

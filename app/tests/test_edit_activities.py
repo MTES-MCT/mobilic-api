@@ -92,16 +92,20 @@ class TestEditActivities(TestLogActivities):
                     make_authenticated_request(
                         time=edit_time,
                         submitter_id=self.team_leader.id,
-                        query=ApiRequests.edit_activity
-                        if (new_activity_time or new_activity_end_time)
-                        else ApiRequests.cancel_activity,
-                        variables=dict(
-                            activity_id=activity_to_edit.id,
-                            start_time=new_activity_time,
-                            end_time=new_activity_end_time,
-                        )
-                        if (new_activity_time or new_activity_end_time)
-                        else dict(activity_id=activity_to_edit.id),
+                        query=(
+                            ApiRequests.edit_activity
+                            if (new_activity_time or new_activity_end_time)
+                            else ApiRequests.cancel_activity
+                        ),
+                        variables=(
+                            dict(
+                                activity_id=activity_to_edit.id,
+                                start_time=new_activity_time,
+                                end_time=new_activity_end_time,
+                            )
+                            if (new_activity_time or new_activity_end_time)
+                            else dict(activity_id=activity_to_edit.id)
+                        ),
                     )
 
     def _cancel_or_edit_activity_as_simple_member(
@@ -173,16 +177,20 @@ class TestEditActivities(TestLogActivities):
             make_authenticated_request(
                 time=edit_time,
                 submitter_id=team_mate_id,
-                query=ApiRequests.edit_activity
-                if (new_activity_time or new_activity_end_time)
-                else ApiRequests.cancel_activity,
-                variables=dict(
-                    activity_id=activity_to_edit.id,
-                    start_time=new_activity_time,
-                    end_time=new_activity_end_time,
-                )
-                if (new_activity_time or new_activity_end_time)
-                else dict(activity_id=activity_to_edit.id),
+                query=(
+                    ApiRequests.edit_activity
+                    if (new_activity_time or new_activity_end_time)
+                    else ApiRequests.cancel_activity
+                ),
+                variables=(
+                    dict(
+                        activity_id=activity_to_edit.id,
+                        start_time=new_activity_time,
+                        end_time=new_activity_end_time,
+                    )
+                    if (new_activity_time or new_activity_end_time)
+                    else dict(activity_id=activity_to_edit.id)
+                ),
             )
 
     def test_cancel_activity_as_team_leader(self):

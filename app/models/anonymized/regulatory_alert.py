@@ -1,7 +1,6 @@
 from app import db
 from .base import AnonymizedModel
 
-
 DATETIME_KEYS_IN_EXTRA = (
     "breach_period_start",
     "breach_period_end",

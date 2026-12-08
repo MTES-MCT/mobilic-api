@@ -30,9 +30,7 @@ class NotificationCampaignOutput(BaseSQLAlchemyObjectType):
     def resolve_target_users(self, info):
         if not self.target_user_ids:
             return None
-        users = User.query.filter(
-            User.id.in_(self.target_user_ids)
-        ).all()
+        users = User.query.filter(User.id.in_(self.target_user_ids)).all()
         return [
             {
                 "id": u.id,
@@ -43,12 +41,6 @@ class NotificationCampaignOutput(BaseSQLAlchemyObjectType):
             for u in users
         ]
 
-    creation_time = TimeStamp(
-        description="Date de création de la campagne"
-    )
-    scheduled_at = TimeStamp(
-        description="Date d'envoi programmé"
-    )
-    completed_at = TimeStamp(
-        description="Date de fin d'envoi"
-    )
+    creation_time = TimeStamp(description="Date de création de la campagne")
+    scheduled_at = TimeStamp(description="Date d'envoi programmé")
+    completed_at = TimeStamp(description="Date de fin d'envoi")

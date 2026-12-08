@@ -15,8 +15,7 @@ def apply_activity_k_anonymity(k: int = DEFAULT_K) -> int:
     victims = [
         row[0]
         for row in db.session.execute(
-            text(
-                """
+            text("""
                 SELECT user_id FROM anon_activity
                 GROUP BY user_id
                 HAVING count(*) IN (
@@ -25,8 +24,7 @@ def apply_activity_k_anonymity(k: int = DEFAULT_K) -> int:
                     ) counts
                     GROUP BY cnt HAVING count(*) < :k
                 )
-                """
-            ),
+                """),
             {"k": k},
         )
     ]
@@ -36,14 +34,12 @@ def apply_activity_k_anonymity(k: int = DEFAULT_K) -> int:
         return 0
 
     db.session.execute(
-        text(
-            """
+        text("""
             DELETE FROM anon_activity_version
             WHERE activity_id IN (
                 SELECT id FROM anon_activity WHERE user_id = ANY(:uids)
             )
-            """
-        ),
+            """),
         {"uids": victims},
     )
     result = db.session.execute(

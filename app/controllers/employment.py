@@ -554,7 +554,8 @@ class CreateWorkerEmploymentsFromEmails(AuthenticatedMutation):
                 u.email.lower() for u in users_by_id.values() if u.email
             }
             invited_emails = get_already_invited_emails(
-                company.id, [e["mail"] for e in deduped_entries if e.get("mail")]
+                company.id,
+                [e["mail"] for e in deduped_entries if e.get("mail")],
             )
             skipped_emails = id_emails | invited_emails.keys()
             deduped_entries = [

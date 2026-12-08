@@ -22,7 +22,6 @@ from cached_property import cached_property
 from dateutil.tz import gettz
 from sqlalchemy import desc
 
-
 NOT_WORK_ACTIVITIES = [ActivityType.OFF, ActivityType.TRANSFER]
 
 
