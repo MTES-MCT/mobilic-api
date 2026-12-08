@@ -1,6 +1,12 @@
 from datetime import date, datetime, timedelta
+from unittest.mock import patch
 
-from app import db
+from celery.exceptions import Retry
+from kombu.exceptions import OperationalError
+
+from app import app, db, mailer
+from app.helpers.mail import InvalidEmailAddressError, MailjetError
+from app.jobs.emails.detachment_request import send_detachment_email
 from app.domain.user import HIDDEN_EMAIL
 from app.helpers.errors import (
     AuthorizationError,
@@ -578,14 +584,38 @@ class TestEmploymentStatusProperties(BaseTest):
         self.assertFalse(self.employment.is_inactive)
         self.assertEqual(self.employment.status, "ACTIVE")
 
-    def test_employment_never_active_is_inactive(self):
+    def test_employment_never_active_attached_long_ago_is_inactive(self):
         """An employment that never had any activity (last_active_at is
-        None) should be considered INACTIVE, not ACTIVE."""
+        None) and started more than 3 months ago should be INACTIVE."""
+        self.employment.start_date = date.today() - timedelta(days=91)
+        db.session.commit()
         self.assertIsNone(self.employment.last_active_at)
 
         self.assertTrue(self.employment.is_active)
         self.assertTrue(self.employment.is_inactive)
         self.assertEqual(self.employment.status, "INACTIVE")
+
+    def test_employment_never_active_attached_recently_is_active(self):
+        self.employment.start_date = date.today() - timedelta(days=89)
+        db.session.commit()
+
+        self.assertFalse(self.employment.is_inactive)
+        self.assertEqual(self.employment.status, "ACTIVE")
+
+    def test_employment_never_active_invitation_accepted_recently_is_active(
+        self,
+    ):
+        self.employment.start_date = date.today() - timedelta(days=120)
+        self.employment.validation_time = datetime.now() - timedelta(days=89)
+        db.session.commit()
+
+        self.assertFalse(self.employment.is_inactive)
+
+    def test_admin_employment_never_active_is_not_inactive(self):
+        admin_employment = self.user_admin.employments[0]
+        self.assertIsNone(admin_employment.last_active_at)
+
+        self.assertFalse(admin_employment.is_inactive)
 
     def test_terminated_employment_status(self):
         """An employment with end_date in the past should be TERMINATED."""
@@ -810,6 +840,157 @@ class TestRequestDetachment(BaseTest):
             InvalidParamsError.code,
             response["errors"][0]["extensions"]["code"],
         )
+
+    def _request_detachment_with_emails_enabled(self, delay_side_effect=None):
+        app.config["DISABLE_EMAIL"] = False
+        try:
+            with patch(
+                "app.controllers.employment.send_detachment_email"
+            ) as mock_task:
+                mock_task.delay.side_effect = delay_side_effect
+                response = make_authenticated_request(
+                    time=datetime.now(),
+                    submitter_id=self.worker_id,
+                    query=ApiRequests.request_detachment,
+                    variables=dict(employment_id=self.worker_employment_id),
+                )
+        finally:
+            app.config["DISABLE_EMAIL"] = True
+        return response, mock_task
+
+    def test_request_enqueues_one_task_per_admin(self):
+        second_admin = UserFactory.create(
+            post__company=self.company, post__has_admin_rights=True
+        )
+        response, mock_task = self._request_detachment_with_emails_enabled()
+
+        self.assertNotIn("errors", response)
+        sent_at = Employment.query.get(
+            self.worker_employment_id
+        ).detachment_request["last_sent_at"]
+        self.assertCountEqual(
+            [c.args for c in mock_task.delay.call_args_list],
+            [
+                (self.worker_employment_id, self.admin_id, sent_at, None),
+                (self.worker_employment_id, second_admin.id, sent_at, None),
+            ],
+        )
+
+    def test_relance_enqueues_task_with_request_date(self):
+        past = datetime.now() - timedelta(hours=49)
+        employment = Employment.query.get(self.worker_employment_id)
+        employment.detachment_request = {
+            "requested_at": int(past.timestamp()),
+            "last_sent_at": int(past.timestamp()),
+        }
+        db.session.commit()
+
+        _, mock_task = self._request_detachment_with_emails_enabled()
+
+        sent_at = Employment.query.get(
+            self.worker_employment_id
+        ).detachment_request["last_sent_at"]
+        mock_task.delay.assert_called_once_with(
+            self.worker_employment_id,
+            self.admin_id,
+            sent_at,
+            past.strftime("%d/%m/%Y"),
+        )
+
+    def test_request_releases_cooldown_when_enqueue_fails(self):
+        response, _ = self._request_detachment_with_emails_enabled(
+            delay_side_effect=OperationalError("Redis unavailable")
+        )
+
+        self.assertEqual(
+            "INTERNAL_SERVER_ERROR",
+            response["errors"][0]["extensions"]["code"],
+        )
+        detachment_request = Employment.query.get(
+            self.worker_employment_id
+        ).detachment_request
+        self.assertIsNotNone(detachment_request["requested_at"])
+        self.assertIsNone(detachment_request["last_sent_at"])
+
+    def test_task_sends_to_single_admin(self):
+        with patch.object(
+            mailer, "send_detachment_request_email"
+        ) as mock_request, patch.object(
+            mailer, "send_detachment_relance_email"
+        ) as mock_relance:
+            send_detachment_email(self.worker_employment_id, self.admin_id, 0)
+            send_detachment_email(
+                self.worker_employment_id, self.admin_id, 0, "01/01/2026"
+            )
+
+        mock_request.assert_called_once()
+        self.assertEqual(mock_request.call_args.args[1].id, self.admin_id)
+        mock_relance.assert_called_once()
+        self.assertEqual(mock_relance.call_args.args[2], "01/01/2026")
+
+    def test_task_does_not_retry_on_invalid_address(self):
+        with patch.object(
+            mailer,
+            "send_detachment_request_email",
+            side_effect=InvalidEmailAddressError("invalid"),
+        ):
+            # Must not raise, otherwise Celery would retry
+            send_detachment_email(self.worker_employment_id, self.admin_id, 0)
+
+    def _set_detachment_request(self, last_sent_at):
+        employment = Employment.query.get(self.worker_employment_id)
+        employment.detachment_request = {
+            "requested_at": 1000,
+            "last_sent_at": last_sent_at,
+        }
+        db.session.commit()
+
+    def _run_failing_task(self, sent_at, retries):
+        with patch.object(
+            mailer,
+            "send_detachment_request_email",
+            side_effect=MailjetError("unavailable"),
+        ):
+            return send_detachment_email.apply(
+                args=(self.worker_employment_id, self.admin_id, sent_at),
+                retries=retries,
+                throw=False,
+            )
+
+    def _detachment_request(self):
+        return Employment.query.get(
+            self.worker_employment_id
+        ).detachment_request
+
+    def test_task_releases_cooldown_after_last_retry(self):
+        self._set_detachment_request(last_sent_at=2000)
+
+        result = self._run_failing_task(
+            sent_at=2000, retries=send_detachment_email.max_retries
+        )
+
+        self.assertTrue(result.failed())
+        self.assertEqual(
+            self._detachment_request(),
+            {"requested_at": 1000, "last_sent_at": None},
+        )
+
+    def test_task_keeps_cooldown_before_last_retry(self):
+        self._set_detachment_request(last_sent_at=2000)
+
+        with patch.object(send_detachment_email, "retry", side_effect=Retry):
+            self._run_failing_task(sent_at=2000, retries=0)
+
+        self.assertEqual(self._detachment_request()["last_sent_at"], 2000)
+
+    def test_task_does_not_release_newer_request(self):
+        self._set_detachment_request(last_sent_at=3000)
+
+        self._run_failing_task(
+            sent_at=2000, retries=send_detachment_email.max_retries
+        )
+
+        self.assertEqual(self._detachment_request()["last_sent_at"], 3000)
 
 
 class TestTemporaryEmployment(BaseTest):

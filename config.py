@@ -63,6 +63,7 @@ class Config:
     S3_ENDPOINT = os.environ.get("S3_ENDPOINT")
     EXPORT_STORAGE_BACKEND = os.environ.get("EXPORT_STORAGE_BACKEND", "s3")
     BREVO_API_KEY = os.environ.get("BREVO_API_KEY")
+    TALLY_WEBHOOK_SECRET = os.environ.get("TALLY_WEBHOOK_SECRET")
     TOTP_ENCRYPTION_KEY = os.environ.get("TOTP_ENCRYPTION_KEY")
     VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY")
     VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY")
@@ -140,6 +141,7 @@ class Config:
     APISPEC_FORMAT_RESPONSE = lambda x: x
 
     LIVESTORM_API_TOKEN = os.environ.get("LIVESTORM_API_TOKEN", None)
+    HEALTHCHECK_TOKEN = os.environ.get("HEALTHCHECK_TOKEN")
     DISABLE_EMAIL = os.environ.get("DISABLE_EMAIL", False)
     CONTROL_SIGNING_KEY = os.environ.get("CONTROL_SIGNING_KEY")
     CERTIFICATION_API_KEY = os.environ.get("CERTIFICATION_API_KEY")

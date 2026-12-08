@@ -26,6 +26,10 @@ from app.domain.third_party_employment import (
     create_third_party_employment_link_if_needed,
 )
 from app.domain.user import create_user_by_third_party_if_needed
+from app.jobs.emails.detachment_request import (
+    release_detachment_cooldown,
+    send_detachment_email,
+)
 from app.jobs.emails.third_party_sync import send_third_party_sync_emails
 from app.helpers.api_key_authentication import (
     check_protected_client_id_company_id,
@@ -54,6 +58,7 @@ from app.helpers.errors import (
     ActivityExistAfterEmploymentEndDate,
     EmploymentAlreadyTerminated,
     OverlappingEmploymentsError,
+    InternalError,
 )
 from app.helpers.graphene_types import Email
 from app.helpers.mail import MailjetError
@@ -1468,13 +1473,31 @@ class RequestDetachment(AuthenticatedMutation):
                 request_date = datetime.fromtimestamp(
                     existing["requested_at"]
                 ).strftime("%d/%m/%Y")
-                mailer.send_detachment_relance_email(employment, request_date)
             else:
                 employment.detachment_request = {
                     "requested_at": now_ts,
                     "last_sent_at": now_ts,
                 }
-                mailer.send_detachment_request_email(employment)
+                request_date = None
 
+            admin_ids = [
+                e.user_id
+                for e in employment.company.employments
+                if e.has_admin_rights and e.is_active
+            ]
             db.session.add(employment)
-            return employment
+
+        if not app.config["DISABLE_EMAIL"]:
+            try:
+                for admin_id in admin_ids:
+                    send_detachment_email.delay(
+                        employment.id, admin_id, now_ts, request_date
+                    )
+            except Exception:
+                # The request is already committed: release the cooldown so
+                # the employee can retry instead of waiting 48 hours
+                app.logger.exception("Could not enqueue detachment emails")
+                release_detachment_cooldown(employment.id, now_ts)
+                raise InternalError("Could not send the detachment request")
+
+        return employment
