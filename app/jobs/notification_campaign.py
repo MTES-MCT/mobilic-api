@@ -107,9 +107,7 @@ def send_campaign_task(self, campaign_id):
         db.session.commit()
 
         try:
-            all_targeted, user_ids = _get_target_user_ids(
-                campaign
-            )
+            all_targeted, user_ids = _get_target_user_ids(campaign)
             campaign.targeted_count = len(all_targeted)
             campaign.total_recipients = len(user_ids)
             db.session.commit()
@@ -119,9 +117,7 @@ def send_campaign_task(self, campaign_id):
             ).all()
             subs_by_user = {}
             for sub in all_subs:
-                subs_by_user.setdefault(sub.user_id, []).append(
-                    sub
-                )
+                subs_by_user.setdefault(sub.user_id, []).append(sub)
 
             click_token = generate_click_token(campaign_id)
             offset = campaign.sent_count + campaign.failed_count
@@ -137,9 +133,7 @@ def send_campaign_task(self, campaign_id):
                         "campaignId": campaign_id,
                         "clickToken": click_token,
                     },
-                    subscriptions=subs_by_user.get(
-                        user_id, []
-                    ),
+                    subscriptions=subs_by_user.get(user_id, []),
                 )
                 if ok:
                     sent += 1
@@ -163,12 +157,8 @@ def send_campaign_task(self, campaign_id):
             )
 
         except Exception:
-            logger.exception(
-                f"Campaign {campaign_id} failed"
-            )
+            logger.exception(f"Campaign {campaign_id} failed")
             db.session.rollback()
-            campaign = NotificationCampaign.query.get(
-                campaign_id
-            )
+            campaign = NotificationCampaign.query.get(campaign_id)
             campaign.status = CampaignStatus.FAILED
             db.session.commit()

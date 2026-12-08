@@ -28,7 +28,6 @@ from app.seed.factories import (
 )
 from app.tests import BaseTest
 
-
 SNAPSHOT_DATE = date(2026, 8, 8)
 DAY_START = datetime(2026, 8, 8, 0, 0)
 DAY_END = datetime(2026, 8, 9, 0, 0)
@@ -251,9 +250,12 @@ class TestSoftwareComplianceSnapshot(BaseTest):
         from unittest.mock import patch
 
         alerts = [(self.oauth_client.name, self.oauth_client.id, ["- test"])]
-        with patch.dict(app.config, {"COMPLIANCE_ALERT_EMAIL": None}), patch(
-            "app.jobs.software_compliance_report.send_tchap_message",
-            return_value=False,
+        with (
+            patch.dict(app.config, {"COMPLIANCE_ALERT_EMAIL": None}),
+            patch(
+                "app.jobs.software_compliance_report.send_tchap_message",
+                return_value=False,
+            ),
         ):
             with self.assertRaises(RuntimeError):
                 _send_consolidated_alert(alerts, date.today())
@@ -262,10 +264,13 @@ class TestSoftwareComplianceSnapshot(BaseTest):
         from unittest.mock import patch
 
         alerts = [(self.oauth_client.name, self.oauth_client.id, ["- test"])]
-        with patch.dict(app.config, {"COMPLIANCE_ALERT_EMAIL": None}), patch(
-            "app.jobs.software_compliance_report.send_tchap_message",
-            return_value=True,
-        ) as send_tchap:
+        with (
+            patch.dict(app.config, {"COMPLIANCE_ALERT_EMAIL": None}),
+            patch(
+                "app.jobs.software_compliance_report.send_tchap_message",
+                return_value=True,
+            ) as send_tchap,
+        ):
             _send_consolidated_alert(alerts, date.today())
         self.assertEqual(send_tchap.call_args[0][1], "interfacage")
 
@@ -282,14 +287,13 @@ class TestOW13ComplianceAlertHtmlEscaping(TestCase):
             captured["html"] = kwargs.get("html")
             return MagicMock()
 
-        with patch.dict(
-            app.config, {"COMPLIANCE_ALERT_EMAIL": "alert@example.com"}
-        ), patch.object(
-            module, "MailjetMessage", side_effect=fake_message
-        ), patch.object(
-            module, "mailer"
-        ), patch.object(
-            module, "send_tchap_message"
+        with (
+            patch.dict(
+                app.config, {"COMPLIANCE_ALERT_EMAIL": "alert@example.com"}
+            ),
+            patch.object(module, "MailjetMessage", side_effect=fake_message),
+            patch.object(module, "mailer"),
+            patch.object(module, "send_tchap_message"),
         ):
             module._send_consolidated_alert(
                 [("<script>alert(1)</script>", 42, ["- some violation"])],

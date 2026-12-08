@@ -62,9 +62,12 @@ def test_post_graphql(
     headers=None,
     **kwargs,
 ):
-    with app.test_client(
-        mock_authentication_with_user=mock_authentication_with_user
-    ) as c, app.app_context():
+    with (
+        app.test_client(
+            mock_authentication_with_user=mock_authentication_with_user
+        ) as c,
+        app.app_context(),
+    ):
         return c.post(
             graphql_api_path,
             json=dict(query=query, variables=variables),
@@ -80,9 +83,12 @@ def test_post_graphql_unexposed(
     headers=None,
     **kwargs,
 ):
-    with app.test_client(
-        mock_authentication_with_user=mock_authentication_with_user
-    ) as c, app.app_context():
+    with (
+        app.test_client(
+            mock_authentication_with_user=mock_authentication_with_user
+        ) as c,
+        app.app_context(),
+    ):
         return c.post(
             graphql_private_api_path,
             json=dict(query=query, variables=variables),
@@ -98,9 +104,12 @@ def test_post_graphql_protected(
     headers=None,
     **kwargs,
 ):
-    with app.test_client(
-        mock_authentication_with_user=mock_authentication_with_user
-    ) as c, app.app_context():
+    with (
+        app.test_client(
+            mock_authentication_with_user=mock_authentication_with_user
+        ) as c,
+        app.app_context(),
+    ):
         return c.post(
             graphql_protected_api_path,
             json=dict(query=query, variables=variables),

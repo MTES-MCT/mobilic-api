@@ -243,8 +243,7 @@ def get_filtered_alerts_by_day(user_id, min_date, max_date):
             continue
         if (
             nb_rc == 1
-            and day_computations[0].submitter_type
-            != alert.submitter_type
+            and day_computations[0].submitter_type != alert.submitter_type
         ):
             continue
         alerts_by_day[alert.day].append(alert)

@@ -59,9 +59,7 @@ def full_format_day(day):
     return day.strftime("%d/%m/%Y")
 
 
-def format_activity_type(
-    activity_or_break_type, allow_other_task=False
-):
+def format_activity_type(activity_or_break_type, allow_other_task=False):
     from app.models.activity import ActivityType
 
     if activity_or_break_type == ActivityType.WORK:

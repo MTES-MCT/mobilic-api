@@ -16,7 +16,7 @@ def get_archive_excel_file(batches, companies, min_date, max_date):
     files_to_zip = []
 
     for idx_user, batch in enumerate(batches):
-        (batch_user, batch_data) = batch
+        batch_user, batch_data = batch
         excel_file = get_one_excel_file(
             batch_data, companies, min_date, max_date
         )
@@ -38,7 +38,12 @@ def get_archive_excel_file(batches, companies, min_date, max_date):
 
 
 def get_one_excel_file(
-    wdays_data, companies, min_date, max_date, all_users=None, control_format=False
+    wdays_data,
+    companies,
+    min_date,
+    max_date,
+    all_users=None,
+    control_format=False,
 ):
     complete_work_days = [wd for wd in wdays_data if wd.is_complete]
     wdays_by_user = defaultdict(list)

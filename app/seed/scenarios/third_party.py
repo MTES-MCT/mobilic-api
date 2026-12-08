@@ -83,19 +83,25 @@ def run_scenario_third_party():
             ThirdPartyClientEmploymentFactory.create(
                 employment_id=employment.id,
                 client_id=client.id,
-                invitation_token="123"
-                if employee_email == EMPLOYEE_INVITED_EMAIL
-                else None,
-                access_token="456"
-                if employee_email
-                in [EMPLOYEE_CONFIRMED_EMAIL, EMPLOYEE_DISMISSED_EMAIL]
-                else None,
-                dismissed_at=datetime.now()
-                if employee_email == EMPLOYEE_DISMISSED_EMAIL
-                else None,
-                dismiss_author_id=admin.id
-                if employee_email == EMPLOYEE_DISMISSED_EMAIL
-                else None,
+                invitation_token=(
+                    "123" if employee_email == EMPLOYEE_INVITED_EMAIL else None
+                ),
+                access_token=(
+                    "456"
+                    if employee_email
+                    in [EMPLOYEE_CONFIRMED_EMAIL, EMPLOYEE_DISMISSED_EMAIL]
+                    else None
+                ),
+                dismissed_at=(
+                    datetime.now()
+                    if employee_email == EMPLOYEE_DISMISSED_EMAIL
+                    else None
+                ),
+                dismiss_author_id=(
+                    admin.id
+                    if employee_email == EMPLOYEE_DISMISSED_EMAIL
+                    else None
+                ),
             )
 
     ThirdPartyClientEmploymentFactory.create(

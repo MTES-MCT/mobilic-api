@@ -14,7 +14,6 @@ from config import (
     SandboxConfig,
 )
 
-
 FC_V2_CONFIG = (
     "https://fcp-low.sbx.dev-franceconnect.fr",
     "test_client_v2",
@@ -247,11 +246,14 @@ FRANCE_CONNECT_LOGIN_MUTATION = """
 
 class TestFranceConnectStateBinding(BaseTest):
     def _mint_state_from_public_authorize_endpoint(self):
-        with patch(
-            "app.controllers.user.get_fc_config", return_value=FC_V2_CONFIG
-        ), patch(
-            "app.controllers.user._validate_fc_authorize_url",
-            return_value=True,
+        with (
+            patch(
+                "app.controllers.user.get_fc_config", return_value=FC_V2_CONFIG
+            ),
+            patch(
+                "app.controllers.user._validate_fc_authorize_url",
+                return_value=True,
+            ),
         ):
             with app.test_client() as attacker_client:
                 response = attacker_client.get(

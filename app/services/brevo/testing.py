@@ -73,7 +73,7 @@ class FunnelTester:
 
     @staticmethod
     def _display_acquisition_analysis(
-        acquisition_data: List[Dict[str, Any]]
+        acquisition_data: List[Dict[str, Any]],
     ) -> None:
         print("🎯 Acquisition Funnel Analysis:")
         print("=" * 40)
@@ -91,7 +91,7 @@ class FunnelTester:
 
     @staticmethod
     def _display_activation_analysis(
-        activation_data: List[Dict[str, Any]]
+        activation_data: List[Dict[str, Any]],
     ) -> None:
         print("\n🚀 Activation Funnel Analysis:")
         print("=" * 40)

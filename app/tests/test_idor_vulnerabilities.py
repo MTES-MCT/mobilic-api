@@ -611,9 +611,12 @@ class TestOW4MissionControlExportIDOR(BaseTest):
     @expectedFailure
     def test_mission_must_belong_to_control(self):
         """mission_id never checked against control_id."""
-        with app.test_client(
-            mock_authentication_with_user=self.controller
-        ) as client, app.app_context():
+        with (
+            app.test_client(
+                mock_authentication_with_user=self.controller
+            ) as client,
+            app.app_context(),
+        ):
             response = client.post(
                 "/users/generate_mission_control_export",
                 json={

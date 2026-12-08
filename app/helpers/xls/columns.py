@@ -384,6 +384,8 @@ COLUMN_EVENT_ACTIVITIES = ExcelColumn(
     15,
     light_blue_hex,
 )
+
+
 def get_event_justification(event):
     if event.type == LogActionType.DISPUTE and event.resource.dispute:
         return event.resource.dispute.get("text")

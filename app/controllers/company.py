@@ -869,8 +869,7 @@ def download_activity_report(
 
 
 @app.route("/companies/validate_export_params", methods=["POST"])
-@doc(
-    description="""
+@doc(description="""
     Valide les paramètres d'export et retourne la stratégie de chunking qui sera appliquée.
     
     Cet endpoint permet aux éditeurs tiers de connaître à l'avance :
@@ -887,8 +886,7 @@ def download_activity_report(
     - SINGLE_OR_CONSOLIDATED : Cas nominal → choix consolidé ou individuel possible
     
     Note : Si min_date n'est pas fournie, un fallback à 1 an en arrière est appliqué.
-    """
-)
+    """)
 @use_kwargs(
     {
         "company_ids": fields.List(

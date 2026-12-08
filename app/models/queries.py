@@ -38,7 +38,6 @@ from app.models.controller_control import ControllerControl
 from app.models.expenditure import ExpenditureType
 from app.models.location_entry import LocationEntry
 
-
 # https://docs.sqlalchemy.org/en/14/orm/loading_relationships.html#what-kind-of-loading-to-use
 
 

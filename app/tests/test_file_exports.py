@@ -35,9 +35,10 @@ class TestXlsxSignatureZipBomb(TestCase):
         from app.helpers.xls import signature as signature_module
 
         hmac_spy = mock.Mock(wraps=signature_module.compute_hmac)
-        with mock.patch.object(
-            signature_module, "HMAC_KEY", b"test-key"
-        ), mock.patch.object(signature_module, "compute_hmac", hmac_spy):
+        with (
+            mock.patch.object(signature_module, "HMAC_KEY", b"test-key"),
+            mock.patch.object(signature_module, "compute_hmac", hmac_spy),
+        ):
             app.test_client().post(
                 "/control/verify-xlsx-signature",
                 data={"xlsx-to-check": (bomb, "export.xlsx")},

@@ -163,9 +163,11 @@ def warn_if_company_has_no_admin_left(company_ids, last_admin, expiry_date):
                 },
                 {
                     "title": "Numéro de téléphone du gestionnaire",
-                    "value": last_admin.phone_number
-                    if last_admin.phone_number
-                    else "-",
+                    "value": (
+                        last_admin.phone_number
+                        if last_admin.phone_number
+                        else "-"
+                    ),
                     "short": True,
                 },
             ],
