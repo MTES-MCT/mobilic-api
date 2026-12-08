@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "deafa8d8ae785242e3d37c2bb8973d083d25a0724f994e6ba33768333d334fa4"
+            "sha256": "eac2c47c93a2edd7d14dd33c196e6888b00584242ffb2e602a55c204653666a0"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -240,15 +240,6 @@
             ],
             "index": "pypi",
             "version": "==1.4.4"
-        },
-        "appnope": {
-            "hashes": [
-                "sha256:1de3860566df9caf38f01f86f65e0e13e379af54f9e4bee1e66b48f2efffd1ee",
-                "sha256:502575ee11cd7a28c0205f379b525beefebab9d161b7c964670864014ed7213c"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.6'",
-            "version": "==0.1.4"
         },
         "apscheduler": {
             "hashes": [
@@ -781,14 +772,6 @@
             "markers": "python_version >= '3.7'",
             "version": "==0.7.0"
         },
-        "decorator": {
-            "hashes": [
-                "sha256:41fa54c2a0cc4ba648be4fd43cff00aedf5b9465c9bf18d64325bc225f08f760",
-                "sha256:e3a62f0520172440ca0dcc823749319382e377f37f140a0b99ef45fecb84bfe7"
-            ],
-            "index": "pypi",
-            "version": "==4.4.2"
-        },
         "defusedxml": {
             "hashes": [
                 "sha256:6687150770438374ab581bb7a1b327a847dd9c5749e396102de3fad4e8a3ef93",
@@ -1239,14 +1222,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.7'",
             "version": "==4.12.0"
-        },
-        "ipython-genutils": {
-            "hashes": [
-                "sha256:72dd37233799e619666c9f639a9da83c34013a73e8bbc79a7a6348d93c61fab8",
-                "sha256:eb2e116e75ecef9d4d228fdc66af54269afa26ab4463042e33785b887c628ba8"
-            ],
-            "index": "pypi",
-            "version": "==0.2.0"
         },
         "itsdangerous": {
             "hashes": [
@@ -2512,14 +2487,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.7'",
             "version": "==4.66.6"
-        },
-        "traitlets": {
-            "hashes": [
-                "sha256:70b4c6a1d9019d7b4f6846832288f86998aa3b9207c6821f3578a6a6a467fe44",
-                "sha256:d023ee369ddd2763310e4c3eae1ff649689440d4ae59d7485eb4cfbbe3e359f7"
-            ],
-            "index": "pypi",
-            "version": "==4.3.3"
         },
         "typing-extensions": {
             "hashes": [
