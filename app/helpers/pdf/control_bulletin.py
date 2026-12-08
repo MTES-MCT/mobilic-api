@@ -83,7 +83,7 @@ def _get_business_types(control):
         business = get_default_business(business_id=business_id)
         business_ids = [business.id]
     businesses = Business.query.filter(Business.id.in_(business_ids)).all()
-    return ", ".join(list(set([b.transport_type.name for b in businesses])))
+    return ", ".join({b.transport_type.name for b in businesses})
 
 
 def _get_controller_contact_info(controller):
