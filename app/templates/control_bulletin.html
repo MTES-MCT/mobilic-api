@@ -124,7 +124,9 @@
             </td>
             <td class="left" style="vertical-align: middle;">
                 <div class="header-title">Bulletin de contrôle en bord de route (Mobilic)</div>
+                {% if controller_service %}
                 <div class="header-controller-service">{{ controller_service }}</div>
+                {% endif %}
             </td>
         </tr>
     </table>

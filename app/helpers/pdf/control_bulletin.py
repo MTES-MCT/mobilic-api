@@ -86,6 +86,15 @@ def _get_business_types(control):
     return ", ".join({b.transport_type.name for b in businesses})
 
 
+def _get_controller_service(controller):
+    if controller._is_mi() or controller.is_central_administration:
+        return ""
+    contact = controller.organizational_unit_contact
+    if contact:
+        return contact.organizational_unit
+    return controller.organizational_unit or ""
+
+
 def _get_controller_contact_info(controller):
     if controller._is_mi() or controller.is_central_administration:
         return "", "", ""
@@ -114,7 +123,7 @@ def _get_controller_bulletin_info(control):
         return "", "", "", "", "-"
 
     controller = control.controller_user
-    controller_service = controller.organizational_unit or ""
+    controller_service = _get_controller_service(controller)
     (
         controller_address,
         controller_phone,
@@ -220,8 +229,7 @@ def _generate_part_two(control):
     is_it = False
     if control.controller_user:
         controller = control.controller_user
-        if controller.organizational_unit:
-            controller_service = controller.organizational_unit
+        controller_service = _get_controller_service(controller)
         is_it = bool(controller._is_it())
 
     for idx_r, r in enumerate(control.reported_infractions):

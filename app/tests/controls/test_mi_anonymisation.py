@@ -6,6 +6,7 @@ from app.helpers.errors import InvalidParamsError
 from app.helpers.pdf.control_bulletin import (
     _generate_part_one,
     _get_controller_contact_info,
+    _get_controller_service,
     generate_control_bulletin_pdf,
 )
 from app.helpers.xml.greco import process_control
@@ -247,6 +248,37 @@ class TestMIPDFAnonymisation(ControlsTestSimple):
             _get_controller_contact_info(ctt_controller),
             ("1 rue de Paris", "0102030405", "contact@example.com"),
         )
+
+    def test_resolved_controller_service_uses_contact_clean_label(self):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="DREAL Bretagne",
+        )
+        controller = ControllerUserFactory.create(
+            organizational_unit="DREAL Bretagne/SMT/DTRV/UCTR",
+            organizational_unit_contact_id=contact.id,
+        )
+        self.assertEqual(_get_controller_service(controller), "DREAL Bretagne")
+
+    def test_unresolved_controller_service_falls_back_to_raw_claim(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="DREAL Bretagne/SMT/DTRV/UCTR",
+        )
+        self.assertEqual(
+            _get_controller_service(controller),
+            "DREAL Bretagne/SMT/DTRV/UCTR",
+        )
+
+    def test_mi_controller_service_is_blank(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit=f"Police Nationale/{SIREN_POLICE}/DCSP",
+        )
+        self.assertEqual(_get_controller_service(controller), "")
+
+    def test_central_administration_controller_service_is_blank(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="DGITM/SDTR",
+        )
+        self.assertEqual(_get_controller_service(controller), "")
 
     def test_it_controller_signature_uses_name(self):
         it_controller = ControllerUserFactory.create(
