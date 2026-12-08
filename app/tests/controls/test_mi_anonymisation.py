@@ -5,10 +5,11 @@ from unittest.mock import MagicMock, patch
 from app.helpers.errors import InvalidParamsError
 from app.helpers.pdf.control_bulletin import (
     _generate_part_one,
+    _get_controller_contact_info,
     generate_control_bulletin_pdf,
 )
 from app.helpers.xml.greco import process_control
-from app.seed import ControllerUserFactory
+from app.seed import ControllerUserFactory, OrganizationalUnitContactFactory
 from app.tests.controls import ControlsTestSimple
 from app.tests.helpers import make_authenticated_request
 
@@ -197,6 +198,56 @@ class TestMIPDFAnonymisation(ControlsTestSimple):
                 "-",
             )
 
+    def test_mi_controller_contact_info_is_blank_even_if_contact_set(self):
+        """MI claims never resolve to a real contact in practice, but the
+        PDF must stay blank defensively even if one is somehow set."""
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="SOME UNIT",
+            address="1 rue de Paris",
+            phone_number="0102030405",
+            email="contact@example.com",
+        )
+        mi_controller = ControllerUserFactory.create(
+            organizational_unit=f"Police Nationale/{SIREN_POLICE}/DCSP",
+            organizational_unit_contact_id=contact.id,
+        )
+        self.assertEqual(
+            _get_controller_contact_info(mi_controller), ("", "", "")
+        )
+
+    def test_central_administration_contact_info_is_blank_even_if_contact_set(
+        self,
+    ):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="SOME UNIT",
+            address="1 rue de Paris",
+            phone_number="0102030405",
+            email="contact@example.com",
+        )
+        controller = ControllerUserFactory.create(
+            organizational_unit="DGITM/SDTR",
+            organizational_unit_contact_id=contact.id,
+        )
+        self.assertEqual(
+            _get_controller_contact_info(controller), ("", "", "")
+        )
+
+    def test_ctt_controller_contact_info_still_returned(self):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="DREAL Pays de la Loire",
+            address="1 rue de Paris",
+            phone_number="0102030405",
+            email="contact@example.com",
+        )
+        ctt_controller = ControllerUserFactory.create(
+            organizational_unit="DREAL Pays de la Loire",
+            organizational_unit_contact_id=contact.id,
+        )
+        self.assertEqual(
+            _get_controller_contact_info(ctt_controller),
+            ("1 rue de Paris", "0102030405", "contact@example.com"),
+        )
+
     def test_it_controller_signature_uses_name(self):
         it_controller = ControllerUserFactory.create(
             organizational_unit="DREETS Ile-de-France",
@@ -259,13 +310,17 @@ class TestMIGrecoIdValidation(ControlsTestSimple):
         control = MagicMock()
         control.controller_user = ctt_controller
 
-        with patch(
-            "app.helpers.pdf.control_bulletin._generate_part_one"
-        ) as mock_p1, patch(
-            "app.helpers.pdf.control_bulletin._generate_part_two"
-        ) as mock_p2, patch(
-            "app.helpers.pdf.control_bulletin.generate_pdf_from_list"
-        ) as mock_list:
+        with (
+            patch(
+                "app.helpers.pdf.control_bulletin._generate_part_one"
+            ) as mock_p1,
+            patch(
+                "app.helpers.pdf.control_bulletin._generate_part_two"
+            ) as mock_p2,
+            patch(
+                "app.helpers.pdf.control_bulletin.generate_pdf_from_list"
+            ) as mock_list,
+        ):
             mock_p1.return_value = b"p1"
             mock_p2.return_value = b"p2"
             mock_list.return_value = b"pdf"
@@ -356,3 +411,57 @@ class TestMIXMLAnonymisation(ControlsTestSimple):
         self.assertIn("DUPONT", xml_str)
         self.assertIn("Jean", xml_str)
         self.assertIn("JD", filename)
+
+
+class TestCentralAdministrationDetection(ControlsTestSimple):
+    """Test detection of central administration controllers exempt from
+    organizational unit resolution."""
+
+    def test_dgitm_is_central_administration(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="DGITM/SDTR",
+        )
+        self.assertTrue(controller.is_central_administration)
+
+    def test_sg_dnum_dsgc_is_central_administration(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="SG/DNUM/DSGC/BUREAU X",
+        )
+        self.assertTrue(controller.is_central_administration)
+
+    def test_dreal_is_not_central_administration(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="DREAL Bretagne",
+        )
+        self.assertFalse(controller.is_central_administration)
+
+    def test_dgtm_is_not_falsely_matched_as_dgt(self):
+        """DGT must only match as a whole token, not as a substring of an
+        unrelated acronym like DGTM."""
+        controller = ControllerUserFactory.create(
+            organizational_unit="DGTM Guyane",
+        )
+        self.assertFalse(controller.is_central_administration)
+
+    def test_graphql_exposes_is_central_administration(self):
+        controller = ControllerUserFactory.create(
+            organizational_unit="DGITM/SDTR",
+        )
+        response = make_authenticated_request(
+            time=datetime.now(),
+            submitter_id=controller.id,
+            query="""
+                query controllerUser($id: Int!) {
+                    controllerUser(id: $id) {
+                        id
+                        isCentralAdministration
+                    }
+                }
+            """,
+            variables=dict(id=controller.id),
+            request_by_controller_user=True,
+            unexposed_query=True,
+        )
+        self.assertTrue(
+            response["data"]["controllerUser"]["isCentralAdministration"]
+        )

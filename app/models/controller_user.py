@@ -5,6 +5,17 @@ from sqlalchemy.dialects.postgresql import JSONB
 from app import app, db
 from app.models.base import BaseModel, RandomNineIntId
 
+_CENTRAL_ADMINISTRATION_MARKERS = (
+    "DGITM",
+    "DGT",
+    "SG/DNUM/DSGC",
+    "DGALN/NUM",
+    "INTEFP",
+    "DDT",
+    "DIRO",
+    "CP",
+)
+
 
 class ControllerUser(BaseModel, RandomNineIntId):
     agent_connect_id = db.Column(db.String(255), unique=True, nullable=False)
@@ -62,3 +73,14 @@ class ControllerUser(BaseModel, RandomNineIntId):
     @property
     def is_ctt(self):
         return bool(self._is_ctt())
+
+    def _is_central_administration(self):
+        ou = self.organizational_unit or ""
+        return any(
+            re.search(rf"\b{re.escape(marker)}\b", ou, re.IGNORECASE)
+            for marker in _CENTRAL_ADMINISTRATION_MARKERS
+        )
+
+    @property
+    def is_central_administration(self):
+        return bool(self._is_central_administration())

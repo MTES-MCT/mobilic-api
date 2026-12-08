@@ -87,6 +87,9 @@ def _get_business_types(control):
 
 
 def _get_controller_contact_info(controller):
+    if controller._is_mi() or controller.is_central_administration:
+        return "", "", ""
+
     contact = controller.organizational_unit_contact
     controller_address = contact.address if contact and contact.address else ""
     controller_phone = (
