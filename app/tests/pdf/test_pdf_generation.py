@@ -142,7 +142,7 @@ class TestControlBulletinPdf(PdfTestMixin, BaseTest):
         self.assertNotIn("20525", text)
         # The templates load the Marianne font from the fonts/ folder
         self.assertTrue(
-            {"Marianne-Regular", "Marianne-Bold"}.issubset(
+            {"Marianne-Regular", "Marianne-Medium", "Marianne-Bold"}.issubset(
                 self.font_names(pages)
             ),
             f"Marianne font not used: {self.font_names(pages)}",
