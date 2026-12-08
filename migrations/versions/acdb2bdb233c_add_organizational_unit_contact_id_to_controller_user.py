@@ -1,7 +1,7 @@
 """add_organizational_unit_contact_id_to_controller_user
 
 Revision ID: acdb2bdb233c
-Revises: 6f1cfc92e2b8
+Revises: 384672f912e4
 Create Date: 2026-12-07 10:00:00.000000
 
 """
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = "acdb2bdb233c"
-down_revision = "6f1cfc92e2b8"
+down_revision = "384672f912e4"
 branch_labels = None
 depends_on = None
 

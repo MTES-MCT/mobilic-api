@@ -25,6 +25,8 @@ def upgrade():
         ),
         sa.Column("address", sa.String(length=255), nullable=True),
         sa.Column("phone_number", sa.String(length=30), nullable=True),
+        sa.Column("email", sa.String(length=255), nullable=True),
+        sa.Column("siren", sa.String(length=9), nullable=True),
         sa.Column("id", sa.Integer(), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("organizational_unit"),

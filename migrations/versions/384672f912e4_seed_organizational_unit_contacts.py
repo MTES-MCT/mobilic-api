@@ -1,7 +1,7 @@
 """seed_organizational_unit_contacts
 
 Revision ID: 384672f912e4
-Revises: 67d7cbf16078
+Revises: d89b2d2a3b2c
 Create Date: 2026-10-27 00:00:00.000000
 
 """
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = "384672f912e4"
-down_revision = "67d7cbf16078"
+down_revision = "d89b2d2a3b2c"
 branch_labels = None
 depends_on = None
 
@@ -32,6 +32,7 @@ organizational_unit_contact_table = sa.table(
     sa.column("address", sa.String),
     sa.column("email", sa.String),
     sa.column("phone_number", sa.String),
+    sa.column("siren", sa.String),
 )
 
 
