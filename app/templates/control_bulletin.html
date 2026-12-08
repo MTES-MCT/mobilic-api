@@ -83,6 +83,7 @@
         }
 
         .table-bordered td,
+        .table-bordered th,
         .table-bordered tr{
             border: none;
         }
@@ -276,7 +277,7 @@
     <!-- Observations -->
     <table class="table-full table-bordered" style="height: 100pt">
         <tr>
-            <td class="section-title" style="vertical-align: top;">OBSERVATIONS</td>
+            <th class="section-title" scope="row" style="vertical-align: top;">OBSERVATIONS</th>
             <td class="label" style="padding-top: 4pt; vertical-align: top;" >{{  observations | format_none_bdc }}</td>
         </tr>
     </table>

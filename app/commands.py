@@ -289,22 +289,14 @@ def create_api_key(client_id):
     db.session.commit()
 
     prefix = app.config["API_KEY_PREFIX"]
-    click.echo(
-        "*****************************************************************"
-    )
+    click.echo("*" * 65)
     click.echo(
         "************* TOKEN TO COMMUNICATE TO THE CLIENT ****************"
     )
-    click.echo(
-        "*****************************************************************"
-    )
+    click.echo("*" * 65)
     click.echo(f"{prefix}{token}")
-    click.echo(
-        "*****************************************************************"
-    )
-    click.echo(
-        "*****************************************************************"
-    )
+    click.echo("*" * 65)
+    click.echo("*" * 65)
 
 
 @app.cli.command("create_third_party_client", with_appcontext=True)
