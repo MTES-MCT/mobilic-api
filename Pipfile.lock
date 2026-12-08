@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "eac2c47c93a2edd7d14dd33c196e6888b00584242ffb2e602a55c204653666a0"
+            "sha256": "57754825391b9cb0ab4503ca137cc8061a1c1ab95fe790fa23c1e29137afae74"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1036,14 +1036,6 @@
             "markers": "python_version >= '3.9'",
             "version": "==1.8.0"
         },
-        "future": {
-            "hashes": [
-                "sha256:34a17436ed1e96697a86f9de3d15a3b0be01d8bc8de9c1dffd59fb8234ed5307"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '2.6' and python_version not in '3.0, 3.1, 3.2'",
-            "version": "==0.18.3"
-        },
         "graphene": {
             "hashes": [
                 "sha256:3d446eb1237c551052bc31155cf1a3a607053e4f58c9172b83a1b597beaa0868",
@@ -1213,15 +1205,6 @@
             "index": "pypi",
             "markers": "python_version >= '3.9'",
             "version": "==3.20"
-        },
-        "importlib-metadata": {
-            "hashes": [
-                "sha256:637245b8bab2b6502fcbc752cc4b7a6f6243bb02b31c5c26156ad103d3d45670",
-                "sha256:7401a975809ea1fdc658c3aa4f78cc2195a0e019c5cbc4c06122884e9ae80c23"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.7'",
-            "version": "==4.12.0"
         },
         "itsdangerous": {
             "hashes": [
@@ -2762,15 +2745,6 @@
             ],
             "markers": "python_version >= '3.10'",
             "version": "==1.25.1"
-        },
-        "zipp": {
-            "hashes": [
-                "sha256:25ad4e16390cd314347dd8f1de67a2ac538ae658ed4ab9db16029c07c188e97f",
-                "sha256:4cb57381f544315db7688e976e922a2b18cdb513d21cc194eb42232ba2a3e602"
-            ],
-            "index": "pypi",
-            "markers": "python_version >= '3.10'",
-            "version": "==4.1.0"
         },
         "zstandard": {
             "hashes": [
