@@ -532,14 +532,15 @@ class ControllerSelectOrganizationalUnitContact(graphene.Mutation):
                     "Unknown organizational unit contact id"
                 )
 
-            already_claimed = (
-                ControllerUser.query.filter(
-                    ControllerUser.organizational_unit_contact_id
-                    == organizational_unit_contact_id
-                ).first()
-                is not None
-            )
-            if already_claimed:
+            existing_claimant = ControllerUser.query.filter(
+                ControllerUser.organizational_unit_contact_id
+                == organizational_unit_contact_id
+            ).first()
+            if (
+                existing_claimant is not None
+                and existing_claimant.organizational_unit
+                != current_user.organizational_unit
+            ):
                 raise OrganizationalUnitContactAlreadyClaimedError()
 
             current_user.organizational_unit_contact_id = (

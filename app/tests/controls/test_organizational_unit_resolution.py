@@ -150,6 +150,26 @@ class TestControllerSelectOrganizationalUnitContact(BaseTest):
             "ORGANIZATIONAL_UNIT_CONTACT_ALREADY_CLAIMED",
         )
 
+    def test_same_unit_colleague_can_also_claim_contact(self):
+        colleague = ControllerUserFactory.create(
+            organizational_unit=self.controller.organizational_unit,
+            organizational_unit_contact_id=self.contact.id,
+        )
+        response = make_authenticated_request(
+            time=datetime.now(),
+            submitter_id=self.controller.id,
+            query=ApiRequests.controller_select_organizational_unit_contact,
+            variables=dict(organizational_unit_contact_id=self.contact.id),
+            request_by_controller_user=True,
+            unexposed_query=True,
+        )
+        self.assertEqual(
+            response["data"]["controllerSelectOrganizationalUnitContact"][
+                "organizationalUnitContactId"
+            ],
+            colleague.organizational_unit_contact_id,
+        )
+
     def test_unknown_contact_id_is_rejected(self):
         response = make_authenticated_request(
             time=datetime.now(),
