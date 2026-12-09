@@ -321,21 +321,22 @@ class TestAutoValidation(BaseTest):
         auto_validation = auto_validations[0]
         self.assertTrue(auto_validation.is_admin)
 
-        # which does not get validated 2 days after because it's a sunday
-        with freeze_time(datetime(2025, 4, 20, 20, 0)):
-            job_process_auto_validations()
-
-        auto_validations = MissionAutoValidation.query.all()
-        self.assertEqual(1, len(auto_validations))
-
-        # 19 and 20 are weekends, 21 is a bank holiday so it will gets validated on 23rd after 19h00
-        with freeze_time(datetime(2025, 4, 23, 18, 0)):
-            job_process_auto_validations()
-
-        auto_validations = MissionAutoValidation.query.all()
-        self.assertEqual(1, len(auto_validations))
-
+        # still pending 2 jours ouvrés later: the delay is now 7 jours ouvrés
         with freeze_time(datetime(2025, 4, 23, 20, 0)):
+            job_process_auto_validations()
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+
+        # 7 jours ouvrés after friday 18th, skipping weekends and Easter
+        # monday (21st), the deadline falls on wednesday 30th after 19h00
+        with freeze_time(datetime(2025, 4, 30, 18, 0)):
+            job_process_auto_validations()
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+
+        with freeze_time(datetime(2025, 4, 30, 20, 0)):
             job_process_auto_validations()
 
         auto_validations = MissionAutoValidation.query.all()
@@ -366,8 +367,8 @@ class TestAutoValidation(BaseTest):
         with freeze_time(datetime(2025, 5, 13, 19, 0)):
             job_process_auto_validations()
 
-        # auto validation admin on thursday
-        with freeze_time(datetime(2025, 5, 15, 19, 30)):
+        # admin auto validation 7 jours ouvrés later, on thursday 22nd
+        with freeze_time(datetime(2025, 5, 22, 19, 30)):
             job_process_auto_validations()
 
         validations = MissionValidation.query.all()
@@ -475,7 +476,7 @@ class TestAutoValidation(BaseTest):
         with freeze_time(datetime(2025, 4, 18, 19, 0)):
             job_process_auto_validations()
 
-        with freeze_time(datetime(2025, 4, 23, 20, 0)):
+        with freeze_time(datetime(2025, 4, 30, 20, 0)):
             job_process_auto_validations()
 
         validations = MissionValidation.query.filter(
@@ -653,3 +654,112 @@ class TestAutoValidation(BaseTest):
                     start=get_time(0, 14),
                     end=get_time(0, 16),
                 )
+
+    def test_holiday_mission_does_not_queue_admin_auto_validation(self):
+        employee = self.team_mates[0]
+        with freeze_time(datetime(2025, 4, 17, 18, 0)):
+            make_authenticated_request(
+                time=datetime.now(),
+                submitter_id=self.team_leader.id,
+                query=ApiRequests.log_holiday,
+                variables=dict(
+                    company_id=self.company.id,
+                    user_id=employee.id,
+                    start_time=to_timestamp(get_time(0, 8)),
+                    end_time=to_timestamp(get_time(0, 18)),
+                    title="Congés",
+                ),
+            )
+
+        self.assertEqual(0, MissionAutoValidation.query.count())
+        self.assertEqual(1, MissionValidation.query.count())
+
+    def test_admin_created_mission_auto_validates_after_7_jours_ouvres(self):
+        # admin logs for himself on a thursday: an admin auto validation is
+        # queued straight away, with no employee stage
+        with freeze_time(datetime(2025, 4, 17, 18, 0)):
+            mission_id = _log_activities_in_mission(
+                submitter=self.team_leader,
+                company=self.company,
+                user=self.team_leader,
+                work_periods=[
+                    WorkPeriod(
+                        start_time=get_time(0, 8), end_time=get_time(0, 10)
+                    ),
+                ],
+            )
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+        self.assertTrue(auto_validations[0].is_admin)
+
+        # still pending before the 7th jour ouvré
+        with freeze_time(datetime(2025, 4, 28, 20, 0)):
+            job_process_auto_validations()
+        self.assertEqual(1, MissionAutoValidation.query.count())
+
+        # 7 jours ouvrés after thursday 17th, skipping weekends and Easter
+        # monday (21st), the deadline falls on tuesday 29th after 18h00
+        with freeze_time(datetime(2025, 4, 29, 19, 0)):
+            job_process_auto_validations()
+
+        self.assertEqual(0, MissionAutoValidation.query.count())
+        validation = MissionValidation.query.filter(
+            MissionValidation.mission_id == mission_id,
+            MissionValidation.is_admin == True,
+            MissionValidation.is_auto == True,
+        ).one()
+        self.assertIsNone(validation.submitter_id)
+        self.assertEqual(validation.user_id, self.team_leader.id)
+
+    def test_admin_validation_within_window_prevents_auto_validation(self):
+        # employee validates on a thursday: an admin auto validation is queued
+        employee = self.team_mates[0]
+        with freeze_time(datetime(2025, 4, 17, 18, 0)):
+            mission_id = _log_activities_in_mission(
+                submitter=employee,
+                company=self.company,
+                user=employee,
+                work_periods=[
+                    WorkPeriod(
+                        start_time=get_time(0, 8), end_time=get_time(0, 10)
+                    ),
+                ],
+            )
+            mission = Mission.query.get(mission_id)
+            with AuthenticatedUserContext(user=employee):
+                validate_mission(
+                    submitter=employee, mission=mission, for_user=employee
+                )
+
+        auto_validations = MissionAutoValidation.query.all()
+        self.assertEqual(1, len(auto_validations))
+        self.assertTrue(auto_validations[0].is_admin)
+
+        # admin validates within the 7 jours ouvrés window
+        with freeze_time(datetime(2025, 4, 22, 10, 0)):
+            res = make_authenticated_request(
+                time=datetime.now(),
+                submitter_id=self.team_leader.id,
+                query=ApiRequests.validate_mission,
+                variables=dict(
+                    mission_id=mission_id,
+                    users_ids=[employee.id],
+                ),
+            )
+        self.assertFalse("errors" in res)
+
+        # the pending admin auto validation is consumed by the manual one
+        self.assertEqual(0, MissionAutoValidation.query.count())
+
+        # running the job past the deadline adds no auto-validation
+        with freeze_time(datetime(2025, 4, 29, 20, 0)):
+            job_process_auto_validations()
+
+        self.assertEqual(
+            0,
+            MissionValidation.query.filter(
+                MissionValidation.mission_id == mission_id,
+                MissionValidation.is_auto == True,
+            ).count(),
+        )
