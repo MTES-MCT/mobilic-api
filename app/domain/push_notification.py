@@ -57,7 +57,7 @@ def send_push_notification(
             status = e.response.status_code if e.response else None
             if status in (404, 410):
                 logger.info(
-                    "Subscription expired for user " "%s, removing",
+                    "Subscription expired for user %s, removing",
                     user_id,
                 )
                 expired.append(subscription)

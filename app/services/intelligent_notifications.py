@@ -457,29 +457,12 @@ def send_intelligent_notification_task(event_id):
             event.status = "cancelled"
             db.session.commit()
             return False
-        actions = _actions_for_kind(
-            event.kind,
-            event.id,
-            {**(event.payload or {}), "company_id": event.company_id},
-        )
-        if is_manager_alert:
-            notification_url = _manager_alert_url(event.id, event.company_id)
-        else:
-            valid_until = int((due_at + timedelta(minutes=30)).timestamp())
-            valid_query = f"&reminderCompany={event.company_id}&reminderUntil={valid_until}"
-            notification_url = _worker_reminder_url(event.kind) + valid_query
-            for action in actions:
-                action["url"] += valid_query
         sent = send_push_notification(
             user_id=event.user_id,
             title=_title_for_event(event),
             body=_body_for_event(event),
             commit_expired_subscriptions=False,
-            data={
-                "preventiveReminder": True,
-                "url": notification_url,
-                "actions": actions,
-            },
+            data=_notification_data_for_event(event, due_at, is_manager_alert),
         )
         event.status = "sent" if sent else "delivery_unavailable"
         event.sent_at = datetime.now() if sent else None
@@ -489,6 +472,29 @@ def send_intelligent_notification_task(event_id):
             )
         db.session.commit()
         return sent
+
+
+def _notification_data_for_event(event, due_at, is_manager_alert):
+    actions = _actions_for_kind(
+        event.kind,
+        event.id,
+        {**(event.payload or {}), "company_id": event.company_id},
+    )
+    if is_manager_alert:
+        notification_url = _manager_alert_url(event.id, event.company_id)
+    else:
+        valid_until = int((due_at + timedelta(minutes=30)).timestamp())
+        valid_query = (
+            f"&reminderCompany={event.company_id}&reminderUntil={valid_until}"
+        )
+        notification_url = _worker_reminder_url(event.kind) + valid_query
+        for action in actions:
+            action["url"] += valid_query
+    return {
+        "preventiveReminder": True,
+        "url": notification_url,
+        "actions": actions,
+    }
 
 
 def _manager_alert_url(event_id, company_id):

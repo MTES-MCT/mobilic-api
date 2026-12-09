@@ -50,24 +50,19 @@ class ReminderDecision:
 def normalize_config(config: Optional[dict]) -> dict:
     """Validate user-editable settings without accepting legal thresholds."""
 
-    value = dict(DEFAULT_CONFIG)
-    if config is not None:
-        if not isinstance(config, dict):
-            raise ValueError("Reminder settings must be an object")
-        value.update(
-            {key: config[key] for key in DEFAULT_CONFIG if key in config}
-        )
+    if config is not None and not isinstance(config, dict):
+        raise ValueError("Reminder settings must be an object")
+    provided = config or {}
+    value = {
+        key: provided.get(key, default)
+        for key, default in DEFAULT_CONFIG.items()
+    }
 
     if value["timezone"] != "Europe/Paris":
         raise ValueError("Only Europe/Paris is supported by this experiment")
 
     for field in ("start_time", "end_time", "break_reminder_time"):
-        if value[field] not in (None, ""):
-            value[field] = _parse_time(value[field], field).isoformat(
-                timespec="minutes"
-            )
-        else:
-            value[field] = None
+        value[field] = _normalize_optional_time(value[field], field)
 
     value["break_duration_minutes"] = int(value["break_duration_minutes"])
     if not 1 <= value["break_duration_minutes"] <= 240:
@@ -180,7 +175,6 @@ def build_break_reminder_plan(
                     "work_start": work_start.isoformat(),
                     "legal_deadline": legal_deadline.isoformat(),
                     "requires_confirmation": True,
-                    "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
                 },
             )
         )
@@ -205,7 +199,6 @@ def build_service_start_reminder_plan(
                 "requires_confirmation": True,
                 "action": "open_start_service_flow",
                 "scheduled_start": scheduled_start.isoformat(),
-                "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
                 "audience": "worker",
             },
         )
@@ -224,7 +217,6 @@ def build_service_start_reminder_plan(
                 "requires_confirmation": True,
                 "audience": "manager",
                 "scheduled_start": scheduled_start.isoformat(),
-                "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
             },
         )
     )
@@ -252,7 +244,6 @@ def build_service_reminder_plan(
                 "action": "open_end_service_flow",
                 "audience": "worker",
                 "work_start": work_start.isoformat(),
-                "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
             },
         )
     ]
@@ -272,7 +263,6 @@ def build_service_reminder_plan(
                     "action": "open_end_service_flow",
                     "audience": "worker",
                     "work_start": work_start.isoformat(),
-                    "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
                 },
             )
         )
@@ -291,11 +281,18 @@ def build_service_reminder_plan(
                 "audience": "manager",
                 "expected_end": expected_end.isoformat(),
                 "work_start": work_start.isoformat(),
-                "driver_safety": "Ne manipulez pas votre téléphone en conduisant.",
             },
         )
     )
     return decisions
+
+
+def _normalize_optional_time(
+    value: Optional[str], field: str
+) -> Optional[str]:
+    if value in (None, ""):
+        return None
+    return _parse_time(value, field).isoformat(timespec="minutes")
 
 
 def _parse_time(value: str, field: str) -> time:

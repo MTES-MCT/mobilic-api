@@ -544,6 +544,28 @@ class NonPublicQuery(graphene.ObjectType):
         )
 
 
+def _update_intelligent_notification_settings(company_id, enabled, config):
+    if enabled is None and config is None:
+        return
+
+    settings = IntelligentNotificationSettings.query.filter_by(
+        company_id=company_id
+    ).one_or_none()
+    if settings is None:
+        settings = IntelligentNotificationSettings(company_id=company_id)
+        db.session.add(settings)
+    if config is not None:
+        try:
+            settings.config = normalize_config(config)
+        except (TypeError, ValueError) as error:
+            raise InvalidParamsError(
+                "Configuration des rappels invalide."
+            ) from error
+    if enabled is not None:
+        settings.enabled = enabled
+    settings.updated_by_id = current_user.id
+
+
 class EditCompanySettings(AuthenticatedMutation):
     class Arguments:
         company_id = graphene.Int(
@@ -640,29 +662,9 @@ class EditCompanySettings(AuthenticatedMutation):
 
             app.logger.info(f"Updated fields: {', '.join(updated_fields)}")
 
-            if (
-                intelligent_enabled is not None
-                or intelligent_config is not None
-            ):
-                settings = IntelligentNotificationSettings.query.filter_by(
-                    company_id=company.id
-                ).one_or_none()
-                if settings is None:
-                    settings = IntelligentNotificationSettings(
-                        company_id=company.id,
-                        updated_by_id=current_user.id,
-                    )
-                    db.session.add(settings)
-                if intelligent_config is not None:
-                    try:
-                        settings.config = normalize_config(intelligent_config)
-                    except (TypeError, ValueError):
-                        raise InvalidParamsError(
-                            "Configuration des rappels invalide."
-                        )
-                if intelligent_enabled is not None:
-                    settings.enabled = intelligent_enabled
-                settings.updated_by_id = current_user.id
+            _update_intelligent_notification_settings(
+                company.id, intelligent_enabled, intelligent_config
+            )
 
             db.session.add(company)
 

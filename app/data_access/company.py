@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import graphene
 from graphene.types.generic import GenericScalar
@@ -697,7 +697,8 @@ class CompanyOutput(BaseSQLAlchemyObjectType):
                 ),
                 IntelligentNotificationEvent.scheduled_for
                 >= (
-                    datetime.utcnow() - timedelta(days=REMINDER_RETENTION_DAYS)
+                    datetime.now(timezone.utc)
+                    - timedelta(days=REMINDER_RETENTION_DAYS)
                 ),
             )
             .order_by(IntelligentNotificationEvent.scheduled_for.desc())
