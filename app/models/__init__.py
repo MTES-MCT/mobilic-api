@@ -45,3 +45,7 @@ from .software_compliance_snapshot import SoftwareComplianceSnapshot
 from .software_compliance_alert_state import SoftwareComplianceAlertState
 from .platform_health_check_run import PlatformHealthCheckRun
 from .technical_incident import TechnicalIncident
+from .intelligent_notification import (
+    IntelligentNotificationEvent,
+    IntelligentNotificationSettings,
+)

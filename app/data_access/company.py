@@ -1,6 +1,7 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import graphene
+from graphene.types.generic import GenericScalar
 from flask import g
 from sqlalchemy import and_, case, desc, func, or_
 from sqlalchemy.orm import selectinload, joinedload
@@ -67,6 +68,10 @@ from app.models.employment import (
 from app.models.expenditure import ExpenditureType
 from app.models.queries import query_company_missions, query_work_day_stats
 from app.models.vehicle import VehicleOutput
+from app.models.intelligent_notification import IntelligentNotificationSettings
+from app.data_access.intelligent_notification import (
+    IntelligentNotificationEventOutput,
+)
 
 
 class CompanySettings(graphene.ObjectType):
@@ -96,6 +101,12 @@ class CompanySettings(graphene.ObjectType):
     )
     allow_temporary_employees = graphene.Boolean(
         description="Indique si l'entreprise permet d'inviter des salariés temporaires avec une date de fin de rattachement"
+    )
+    intelligent_notifications_enabled = graphene.Boolean(
+        description="Active le prototype local de rappels intelligents, désactivé par défaut"
+    )
+    intelligent_notifications_config = GenericScalar(
+        description="Configuration expérimentale des rappels, sans seuil légal"
     )
 
 
@@ -277,6 +288,10 @@ class CompanyOutput(BaseSQLAlchemyObjectType):
     )
     settings = graphene.Field(
         CompanySettings, description="Paramètres de saisie"
+    )
+    preventive_alerts = graphene.List(
+        IntelligentNotificationEventOutput,
+        description="Événements de rappels expérimentaux visibles par le gestionnaire",
     )
     sirets = graphene.List(
         graphene.String,
@@ -631,11 +646,63 @@ class CompanyOutput(BaseSQLAlchemyObjectType):
         return [a for a in self.known_addresses if not a.is_dismissed]
 
     def resolve_settings(self, info):
+        intelligent_settings = IntelligentNotificationSettings.query.filter_by(
+            company_id=self.id
+        ).one_or_none()
         return CompanySettings(
             **{
                 k: getattr(self, k)
                 for k in CompanySettings._meta.fields.keys()
-            }
+                if hasattr(self, k)
+            },
+            intelligent_notifications_enabled=(
+                intelligent_settings.enabled if intelligent_settings else False
+            ),
+            intelligent_notifications_config=(
+                intelligent_settings.config if intelligent_settings else None
+            ),
+        )
+
+    @with_authorization_policy(
+        company_admin,
+        get_target_from_args=lambda self, info: self,
+        error_message="Forbidden access to preventive alerts.",
+    )
+    def resolve_preventive_alerts(self, info):
+        from app.models.intelligent_notification import (
+            IntelligentNotificationEvent,
+        )
+        from app.services.intelligent_notifications import (
+            REMINDER_RETENTION_DAYS,
+            get_intelligent_settings,
+        )
+
+        enabled, config = get_intelligent_settings(self.id)
+        if not enabled or not config["manager_alerts_enabled"]:
+            return []
+        return (
+            IntelligentNotificationEvent.query.filter_by(
+                company_id=self.id, user_id=current_user.id
+            )
+            .filter(
+                IntelligentNotificationEvent.kind.in_(
+                    (
+                        "manager_service_start_escalation",
+                        "manager_break_escalation",
+                        "manager_service_end_escalation",
+                    )
+                ),
+                IntelligentNotificationEvent.status.in_(
+                    ("sent", "delivery_unavailable")
+                ),
+                IntelligentNotificationEvent.scheduled_for
+                >= (
+                    datetime.utcnow() - timedelta(days=REMINDER_RETENTION_DAYS)
+                ),
+            )
+            .order_by(IntelligentNotificationEvent.scheduled_for.desc())
+            .limit(100)
+            .all()
         )
 
     def resolve_sirets(self, info):
