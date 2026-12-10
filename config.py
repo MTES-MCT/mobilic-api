@@ -215,6 +215,8 @@ class Config:
         "oidc.franceconnect.gouv.fr",
     }
 
+    CERBRE_IDP_ID = "cerbere"
+
 
 class DevConfig(Config):
     EMAIL_ACTIVATION_TOKEN_EXPIRATION = timedelta(minutes=10)
@@ -285,6 +287,8 @@ class ProdConfig(Config):
     TRUSTED_REDIRECT_DOMAINS = {
         "mobilic.beta.gouv.fr",
     }
+
+    CERBRE_IDP_ID = "d8cddcd6-4104-4d41-b3a9-705e7d01ccad"
 
 
 class SandboxConfig(Config):
