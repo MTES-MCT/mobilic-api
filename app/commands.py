@@ -286,12 +286,14 @@ def create_api_key(client_id):
     db.session.commit()
 
     prefix = app.config["API_KEY_PREFIX"]
-    click.echo("*****************************************************************")
-    click.echo("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
-    click.echo("*****************************************************************")
+    click.echo("*" * 65)
+    click.echo(
+        "************* TOKEN TO COMMUNICATE TO THE CLIENT ****************"
+    )
+    click.echo("*" * 65)
     click.echo(f"{prefix}{token}")
-    click.echo("*****************************************************************")
-    click.echo("*****************************************************************")
+    click.echo("*" * 65)
+    click.echo("*" * 65)
 
 
 @app.cli.command("create_third_party_client", with_appcontext=True)
@@ -312,8 +314,12 @@ def create_third_party_client(name):
 
     prefix = app.config["API_KEY_PREFIX"]
     click.echo("*" * 65)
-    click.echo("********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************")
-    click.echo("********* THE API KEY CAN NOT BE RETRIEVED LATER ****************")
+    click.echo(
+        "********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************"
+    )
+    click.echo(
+        "********* THE API KEY CAN NOT BE RETRIEVED LATER ****************"
+    )
     click.echo("*" * 65)
     click.echo(f"Client name   : {client.name}")
     click.echo(f"Client ID     : {client.id}")
@@ -494,44 +500,48 @@ def delete_healthcheck_bot():
 
 
 @app.cli.command("suspend_oauth_client", with_appcontext=True)
-@click.argument("client_id", required=True, type=int)
-def suspend_oauth_client(client_id):
-    """Suspend a third-party OAuth client, blocking all API access."""
+@click.argument("client_ids", required=True, nargs=-1, type=int)
+def suspend_oauth_client(client_ids):
+    """Suspend one or more third-party OAuth clients, blocking all API access."""
     from datetime import datetime
     from app.helpers.oauth.models import OAuth2Client
 
-    client = OAuth2Client.query.get(client_id)
-    if not client:
-        click.echo(f"Client {client_id} not found.")
-        return
-    if client.is_suspended:
+    for client_id in client_ids:
+        client = OAuth2Client.query.get(client_id)
+        if not client:
+            click.echo(f"Client {client_id} not found.")
+            continue
+        if client.is_suspended:
+            click.echo(
+                f"Client '{client.name}' ({client_id}) is already suspended."
+            )
+            continue
+        client.suspended_at = datetime.now()
+        db.session.commit()
         click.echo(
-            f"Client '{client.name}' ({client_id}) is already suspended."
+            f"Client '{client.name}' ({client_id}) suspended at {client.suspended_at}."
         )
-        return
-    client.suspended_at = datetime.now()
-    db.session.commit()
-    click.echo(
-        f"Client '{client.name}' ({client_id}) suspended at {client.suspended_at}."
-    )
 
 
 @app.cli.command("unsuspend_oauth_client", with_appcontext=True)
-@click.argument("client_id", required=True, type=int)
-def unsuspend_oauth_client(client_id):
-    """Restore API access for a previously suspended OAuth client."""
+@click.argument("client_ids", required=True, nargs=-1, type=int)
+def unsuspend_oauth_client(client_ids):
+    """Restore API access for one or more previously suspended OAuth clients."""
     from app.helpers.oauth.models import OAuth2Client
 
-    client = OAuth2Client.query.get(client_id)
-    if not client:
-        click.echo(f"Client {client_id} not found.")
-        return
-    if not client.is_suspended:
-        click.echo(f"Client '{client.name}' ({client_id}) is not suspended.")
-        return
-    client.suspended_at = None
-    db.session.commit()
-    click.echo(f"Client '{client.name}' ({client_id}) is now unsuspended.")
+    for client_id in client_ids:
+        client = OAuth2Client.query.get(client_id)
+        if not client:
+            click.echo(f"Client {client_id} not found.")
+            continue
+        if not client.is_suspended:
+            click.echo(
+                f"Client '{client.name}' ({client_id}) is not suspended."
+            )
+            continue
+        client.suspended_at = None
+        db.session.commit()
+        click.echo(f"Client '{client.name}' ({client_id}) is now unsuspended.")
 
 
 @app.cli.command("temp_generate_xml", with_appcontext=True)
