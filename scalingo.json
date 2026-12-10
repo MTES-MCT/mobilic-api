@@ -30,6 +30,7 @@
       "value": ""
     }
   },
+  "copy_parent_database_urls": true,
   "addons": [
     {
       "plan": "postgresql:postgresql-starter-512"
@@ -43,7 +44,7 @@
     "worker": { "amount": 1, "size": "S" }
   },
   "scripts": {
-    "first-deploy": "flask db upgrade && flask seed_review_app"
+    "first-deploy": "flask db upgrade"
   },
   "stack": "scalingo-24"
 }
