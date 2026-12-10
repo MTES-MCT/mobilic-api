@@ -14,6 +14,9 @@ from app.data_access.activity import ActivityOutput
 from app.domain.dashboard_summary import invalidate_pending_validations_cache
 from app.domain.log_activities import log_activity
 from app.domain.mission_auto_validation import create_mission_auto_validation
+from app.services.intelligent_notifications import (
+    schedule_intelligent_reminders_for_activity,
+)
 from app.jobs.break_alert import schedule_break_alert_if_needed
 from app.domain.permissions import (
     check_actor_can_write_on_mission_over_period,
@@ -120,6 +123,11 @@ def log_activity_(input):
         schedule_break_alert_if_needed(user.id, activity, reception_time)
     except Exception:
         logger.warning("Failed to schedule break alert")
+
+    try:
+        schedule_intelligent_reminders_for_activity(activity)
+    except Exception:
+        logger.exception("Failed to schedule intelligent reminders")
 
     return activity
 
@@ -268,6 +276,11 @@ def edit_activity(
                 )
             except Exception:
                 logger.warning("Failed to reschedule break alert")
+
+            try:
+                schedule_intelligent_reminders_for_activity(activity_to_update)
+            except Exception:
+                logger.exception("Failed to reschedule intelligent reminders")
 
     invalidate_pending_validations_cache(mission.company_id)
     return activity_to_update

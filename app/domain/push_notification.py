@@ -10,13 +10,17 @@ logger = logging.getLogger(__name__)
 
 
 def send_push_notification(
-    user_id, title, body, data=None, subscriptions=None
+    user_id,
+    title,
+    body,
+    data=None,
+    subscriptions=None,
+    *,
+    commit_expired_subscriptions=True,
 ):
     """Returns True if at least one push was sent successfully."""
     if subscriptions is None:
-        subscriptions = PushSubscription.query.filter_by(
-            user_id=user_id
-        ).all()
+        subscriptions = PushSubscription.query.filter_by(user_id=user_id).all()
 
     if not subscriptions:
         logger.info(f"No push subscription for user {user_id}")
@@ -26,9 +30,7 @@ def send_push_notification(
     vapid_claim_email = app.config.get("VAPID_CLAIM_EMAIL")
 
     if not vapid_private_key or not vapid_claim_email:
-        logger.warning(
-            "VAPID not fully configured, skipping push"
-        )
+        logger.warning("VAPID not fully configured, skipping push")
         return False
 
     payload = json.dumps({"title": title, "body": body, "data": data or {}})
@@ -55,8 +57,7 @@ def send_push_notification(
             status = e.response.status_code if e.response else None
             if status in (404, 410):
                 logger.info(
-                    "Subscription expired for user "
-                    "%s, removing",
+                    "Subscription expired for user %s, removing",
                     user_id,
                 )
                 expired.append(subscription)
@@ -66,6 +67,7 @@ def send_push_notification(
     if expired:
         for sub in expired:
             db.session.delete(sub)
-        db.session.commit()
+        if commit_expired_subscriptions:
+            db.session.commit()
 
     return success

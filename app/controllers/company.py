@@ -62,6 +62,8 @@ from app.helpers.tachograph import (
     get_tachograph_archive_company,
 )
 from app.models import Company, Employment, Business, UserAgreement
+from app.models.intelligent_notification import IntelligentNotificationSettings
+from app.domain.intelligent_reminders import normalize_config
 from app.models.export import ExportStatus, Export, ExportType
 from app.models.business import BusinessType, TransportType
 from app.models.employment import (
@@ -542,6 +544,28 @@ class NonPublicQuery(graphene.ObjectType):
         )
 
 
+def _update_intelligent_notification_settings(company_id, enabled, config):
+    if enabled is None and config is None:
+        return
+
+    settings = IntelligentNotificationSettings.query.filter_by(
+        company_id=company_id
+    ).one_or_none()
+    if settings is None:
+        settings = IntelligentNotificationSettings(company_id=company_id)
+        db.session.add(settings)
+    if config is not None:
+        try:
+            settings.config = normalize_config(config)
+        except (TypeError, ValueError) as error:
+            raise InvalidParamsError(
+                "Configuration des rappels invalide."
+            ) from error
+    if enabled is not None:
+        settings.enabled = enabled
+    settings.updated_by_id = current_user.id
+
+
 class EditCompanySettings(AuthenticatedMutation):
     class Arguments:
         company_id = graphene.Int(
@@ -583,6 +607,14 @@ class EditCompanySettings(AuthenticatedMutation):
             required=False,
             description="Active ou désactive la possibilité d'inviter des salariés temporaires",
         )
+        intelligent_notifications_enabled = graphene.Boolean(
+            required=False,
+            description="Active les rappels préventifs de l'entreprise",
+        )
+        intelligent_notifications_config = GenericScalar(
+            required=False,
+            description="Horaires et préférences expérimentales des rappels",
+        )
 
     Output = CompanyOutput
 
@@ -597,6 +629,13 @@ class EditCompanySettings(AuthenticatedMutation):
     def mutate(cls, _, info, company_id, **kwargs):
         with atomic_transaction(commit_at_end=True):
             company = Company.query.get(company_id)
+
+            intelligent_enabled = kwargs.pop(
+                "intelligent_notifications_enabled", None
+            )
+            intelligent_config = kwargs.pop(
+                "intelligent_notifications_config", None
+            )
 
             if (
                 kwargs.get("allow_temporary_employees") is False
@@ -622,6 +661,10 @@ class EditCompanySettings(AuthenticatedMutation):
                 app.logger.warning("No setting was actually modified")
 
             app.logger.info(f"Updated fields: {', '.join(updated_fields)}")
+
+            _update_intelligent_notification_settings(
+                company.id, intelligent_enabled, intelligent_config
+            )
 
             db.session.add(company)
 
