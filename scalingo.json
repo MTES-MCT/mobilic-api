@@ -6,6 +6,9 @@
     "MOBILIC_ENV": {
       "value": "review"
     },
+    "DATABASE_URL": {
+      "value": "$SCALINGO_POSTGRESQL_URL"
+    },
     "SENTRY_ENVIRONMENT": {
       "generator": "template",
       "template": "review-pr%PR_NUMBER%"
@@ -43,7 +46,7 @@
     "worker": { "amount": 1, "size": "S" }
   },
   "scripts": {
-    "first-deploy": "flask db upgrade && flask seed_review_app"
+    "first-deploy": "bash bin/review-app-first-deploy.sh"
   },
   "stack": "scalingo-24"
 }
