@@ -13,6 +13,7 @@ from app.models import (
     Vehicle,
     Mission,
 )
+from app.models.organizational_unit_contact import OrganizationalUnitContact
 from app.models.activity import Activity
 from app.models.controller_control import ControllerControl
 from app.models.employment import EmploymentRequestValidationStatus
@@ -128,6 +129,13 @@ class ControllerUserFactory(BaseFactory):
     first_name = "Kont"
     last_name = "Roller"
     agent_connect_id = factory.Sequence(lambda n: f"AC_ID_{n}")
+
+
+class OrganizationalUnitContactFactory(BaseFactory):
+    class Meta:
+        model = OrganizationalUnitContact
+
+    organizational_unit = factory.Sequence(lambda n: f"ORG UNIT {n}")
 
 
 class ControllerControlFactory(BaseFactory):
