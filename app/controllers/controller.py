@@ -81,6 +81,7 @@ def redirect_to_ac_authorize():
         "scope": "openid uid email given_name usual_name organizational_unit idp_id",
         "client_id": app.config["AC_CLIENT_ID"],
         "acr_values": "eidas1",
+        "idp_hint": app.config["CERBRE_IDP_ID"]
     }
     response = redirect(
         f"{app.config['AC_AUTHORIZE_URL']}?{request.query_string.decode('utf-8')}&{urlencode(query_params, quote_via=quote)}",
