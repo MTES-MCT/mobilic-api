@@ -41,7 +41,6 @@ Cette méthode lance automatiquement :
 ```sh
 pipenv install
 pipenv shell
-pre-commit install
 ```
 
 Puis lancer la base de données avec Docker :

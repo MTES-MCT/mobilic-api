@@ -130,7 +130,6 @@ zipp = "~=4.1.0"
 black = "~=26.10.1"
 colorama = "*"
 loguru = "*"
-pre-commit = "~=3.6.0"
 sqlparse = "*"
 
 [requires]
