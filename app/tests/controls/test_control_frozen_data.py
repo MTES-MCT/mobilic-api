@@ -54,6 +54,7 @@ class TestControlFrozenData(ControlsTest):
                 activity_id=activity_id,
                 start_time=start_time,
                 end_time=end_time,
+                context={"comment": "oubli"},
             ),
         )
 
