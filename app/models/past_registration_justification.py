@@ -8,7 +8,7 @@ class PastRegistrationJustification(str, Enum):
     __description__ = """
 Motif de saisie de temps a posteriori. Valeurs possibles.
 - "oubli" : Oubli
-- "probleme_telephone" : Problème téléphone
+- "probleme_telephone" : Dysfonctionnement téléphone
 - "dysfonctionnement_technique" : Dysfonctionnements techniques
 """
 
