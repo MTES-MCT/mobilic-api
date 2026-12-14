@@ -1,4 +1,5 @@
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 
 from freezegun import freeze_time
 
@@ -141,7 +142,7 @@ class TestControlBulletinPdf(PdfTestMixin, BaseTest):
         self.assertNotIn("20525", text)
         # The templates load the Marianne font from the fonts/ folder
         self.assertTrue(
-            {"Marianne-Regular", "Marianne-Bold"}.issubset(
+            {"Marianne-Regular", "Marianne-Medium", "Marianne-Bold"}.issubset(
                 self.font_names(pages)
             ),
             f"Marianne font not used: {self.font_names(pages)}",
@@ -226,6 +227,20 @@ class TestMissionDetailsPdf(EmployeeActivityPdfTest):
 
 
 class TestWorkDaysPdf(EmployeeActivityPdfTest):
+    def setUp(self):
+        super().setUp()
+        day = date(2026, 1, 5)
+        while day < date(2026, 3, 1):
+            if day.weekday() < 5:
+                self._log_day(
+                    day,
+                    [
+                        (6, 0, 9, 30, ActivityType.DRIVE),
+                        (9, 30, 11, 0, ActivityType.WORK),
+                        (12, 0, 15, 0, ActivityType.DRIVE),
+                    ],
+                )
+            day += timedelta(days=1)
     @freeze_time(GENERATION_TIME)
     def test_work_days(self):
         pdf = generate_work_days_pdf_for(
@@ -249,5 +264,56 @@ class TestWorkDaysPdf(EmployeeActivityPdfTest):
                 # start, end, span, drive, work, support, break, total
                 "Jeudi 05/03 * 07:00 16:45 9h45 7h15 1h30 0h00 1h00 8h45",
                 "Vendredi 06/03 * 06:30 14:00 7h30 4h30 0h00 2h30 0h30 7h00",
+            ],
+        )
+
+    @freeze_time(GENERATION_TIME)
+    def test_work_days_with_page_breaks(self):
+        pdf = generate_work_days_pdf_for(
+            self.employee,
+            date(2026, 1, 1),
+            date(2026, 3, 8),
+            include_support_activity=True,
+        )
+
+        pages, text = self.read_pdf(pdf, "releve_jours_travailles_long")
+
+        # Page 1: months, page 2: weeks, pages 3 to 5: four weeks per page
+        self.assertEqual(len(pages), 5)
+        page_starts = [
+            re.sub(r"\s+", " ", page.extract_text()) for page in pages[1:]
+        ]
+        for page_start, expected in zip(
+            page_starts,
+            [
+                "Page 2 sur 5 Global par semaine",
+                "Page 3 sur 5 Détail par semaine Du 01/01 au 04/01",
+                "Page 4 sur 5 Du 26/01 au 01/02",
+                "Page 5 sur 5 Du 23/02 au 01/03",
+            ],
+        ):
+            self.assertTrue(
+                page_start.strip().startswith(expected),
+                f"Page should start with {expected!r}: {page_start[:100]!r}",
+            )
+        self.assert_contains_all(
+            text,
+            [
+                "Période du 01/01/2026 au 08/03/2026",
+                # Month summaries: days, drive, work, support, total
+                "Janvier 2026 20 0 130h00 30h00 0h00 160h00",
+                "Février 2026 20 0 130h00 30h00 0h00 160h00",
+                "Mars 2026 2 0 11h45 1h30 2h30 15h45",
+                "Total 42 0 271h45 61h30 2h30 335h45",
+                # Week summaries
+                "Du 01/01 au 04/01 0 0 0h00 0h00 0h00 0h00 0h00",
+                "Du 16/02 au 22/02 5 0 32h30 7h30 0h00 40h00 0h00",
+                "Total 42 0 271h45 61h30 2h30 335h45 0h00",
+                # Daily details
+                "Jeudi 01/01 Vendredi 02/01 Samedi 03/01 Dimanche 04/01",
+                "Lundi 26/01 * 07:00 16:00 9h00 6h30 1h30 0h00 1h00 8h00",
+                "Vendredi 27/02 * 07:00 16:00 9h00 6h30 1h30 0h00 1h00 8h00",
+                "Jeudi 05/03 * 07:00 16:45 9h45 7h15 1h30 0h00 1h00 8h45",
+                "Total 32h30 7h30 0h00 5h00 40h00",
             ],
         )
