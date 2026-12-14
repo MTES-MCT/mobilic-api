@@ -1,0 +1,20 @@
+# Secrets and local environment files (.env is a directory holding .env.local)
+.env
+.env.*
+!.env.example
+
+# VCS and CI
+.git
+.github
+.circleci
+
+# Python caches
+__pycache__
+**/__pycache__
+*.pyc
+.pytest_cache
+venv
+
+# IDE files
+.vscode
+.idea
