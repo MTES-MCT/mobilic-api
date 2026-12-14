@@ -118,13 +118,11 @@ class AddScenarioTestingResult(AuthenticatedMutation):
         )
         scenario = graphene.Argument(
             graphene_enum_type(Scenario),
-            graphene.String,
             required=True,
             description="Nom du scénario",
         )
         action = graphene.Argument(
             graphene_enum_type(Action),
-            graphene.String,
             required=True,
             description="Type de l'action",
         )
