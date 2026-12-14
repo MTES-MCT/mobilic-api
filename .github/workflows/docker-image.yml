@@ -2,10 +2,8 @@ name: Docker image (back-end)
 
 on:
   push:
-    branches: [master]
+    branches: [master, prod]
   workflow_dispatch:
-  # TEMPORARY: to test the workflow from a PR, remove before merging
-  pull_request:
 
 concurrency:
   group: docker-image-${{ github.ref }}
