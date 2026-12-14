@@ -1,0 +1,802 @@
+schema {
+  query: Queries
+  mutation: Mutations
+}
+
+type Activities {
+  createMission(companyId: Int!, context: GenericScalar, creationTime: TimeStamp, name: String, pastRegistrationJustification: String, vehicleId: Int, vehicleRegistrationNumber: String): Mission
+  logActivity(context: GenericScalar, creationTime: TimeStamp, endTime: TimeStamp, missionId: Int!, startTime: TimeStamp!, switch: Boolean, type: ActivityTypeEnum!, userId: Int): Activity
+  logExpenditure(creationTime: TimeStamp, missionId: Int!, spendingDate: Date!, type: ExpenditureTypeEnum!, userId: Int): Expenditure
+  cancelExpenditure(expenditureId: Int!): Void
+  endMission(creationTime: TimeStamp, endTime: TimeStamp!, missionId: Int!, pastRegistrationJustification: String, userId: Int): Mission
+  validateMission(activityItems: [BulkActivityItem], creationTime: TimeStamp, expendituresCancelIds: [Int], expendituresInputs: [BulkExpenditureItem], justification: OverValidationJustificationEnum, missionId: Int!, usersIds: [Int]!): Mission
+  logComment(missionId: Int!, text: String!): Comment
+  cancelComment(commentId: Int!): Void
+  cancelActivity(activityId: Int!, context: GenericScalar, creationTime: TimeStamp): Void
+  editActivity(activityId: Int!, context: GenericScalar, creationTime: TimeStamp, endTime: TimeStamp, removeEndTime: Boolean, startTime: TimeStamp): Activity
+  logLocation(companyKnownAddressId: Int, creationTime: TimeStamp, geoApiData: GenericScalar, kilometerReading: Int, manualAddress: String, missionId: Int!, overrideExisting: Boolean, type: LocationEntryTypeEnum!): LocationEntry
+  updateMissionVehicle(missionId: Int!, vehicleId: Int, vehicleRegistrationNumber: String): Vehicle
+  changeMissionName(missionId: Int!, name: String!): Mission
+  cancelMission(missionId: Int!, userId: Int!): Mission
+  registerKilometerAtLocation(kilometerReading: Int!, missionLocationId: Int!): Void
+  logHoliday(activityType: ActivityTypeEnum, comment: String, companyId: Int!, endTime: TimeStamp!, startTime: TimeStamp!, title: String!, userId: Int): [Mission]
+  disputeActivity(activityId: Int!, text: String!): Activity
+  cancelDispute(activityId: Int!): Activity
+}
+
+type Activity {
+  receptionTime: TimeStamp!
+  dismissedAt: TimeStamp
+  dismissContext: GenericScalar
+  startTime: TimeStamp!
+  endTime: TimeStamp
+  missionId: Int!
+  type: ActivityTypeEnum!
+  lastUpdateTime: TimeStamp!
+  lastSubmitterId: Int
+  dispute: GenericScalar
+  userId: Int!
+  submitterId: Int!
+  id: Int!
+  dismissAuthorId: Int
+  mission: Mission
+  user: User
+  submitter: User
+  dismissAuthor: User
+  versions: [ActivityVersion]
+}
+
+type ActivityConnection {
+  pageInfo: PageInfo!
+  edges: [ActivityEdge]!
+}
+
+type ActivityEdge {
+  node: Activity
+  cursor: String!
+}
+
+scalar ActivityTypeEnum
+
+type ActivityVersion {
+  receptionTime: TimeStamp!
+  startTime: TimeStamp!
+  endTime: TimeStamp
+  context: GenericScalar
+  submitterId: Int!
+  id: Int!
+  submitter: User
+}
+
+type Address implements BaseAddressOutput {
+  postalCode: String
+  city: String
+  name: String!
+  alias: String
+  id: Int
+}
+
+type AlertDayDetail {
+  day: Date
+  userName: String
+  userId: Int
+  otherCompanyRelation: String
+}
+
+type AlertsGroup {
+  alertsType: String
+  nbAlerts: Int
+  days: [Date]
+  dayDetails: [AlertDayDetail]
+}
+
+type Auth {
+  login(email: Email!, password: String!): LoginOutput
+  validateTotpLogin(code: String!): UserTokens
+  refresh: UserTokens
+  logout: Void
+}
+
+interface BaseAddressOutput {
+  name: String!
+  city: String
+  postalCode: String
+  alias: String
+}
+
+input BulkActivityCancelItem {
+  activityId: Int!
+  context: GenericScalar
+  creationTime: TimeStamp
+}
+
+input BulkActivityEditItem {
+  activityId: Int!
+  startTime: TimeStamp
+  endTime: TimeStamp
+  removeEndTime: Boolean
+  context: GenericScalar
+  creationTime: TimeStamp
+}
+
+input BulkActivityItem {
+  log: BulkActivityNewItem
+  edit: BulkActivityEditItem
+  cancel: BulkActivityCancelItem
+}
+
+input BulkActivityNewItem {
+  type: ActivityTypeEnum!
+  missionId: Int!
+  userId: Int
+  context: GenericScalar
+  startTime: TimeStamp!
+  endTime: TimeStamp
+  creationTime: TimeStamp
+  switch: Boolean
+}
+
+input BulkExpenditureItem {
+  type: ExpenditureTypeEnum!
+  missionId: Int!
+  userId: Int
+  spendingDate: Date!
+  creationTime: TimeStamp
+}
+
+type Business {
+  transportType: TransportType!
+  businessType: BusinessType!
+  id: Int
+}
+
+enum BusinessType {
+  LONG_DISTANCE
+  SHORT_DISTANCE
+  SHIPPING
+  FREQUENT
+  INFREQUENT
+  TAXI_GENERAL
+  TAXI_REGULATED
+  VTC
+  LOTI
+}
+
+type CertificateCriterias {
+  creationTime: DateTime
+  attributionDate: String
+  expirationDate: String
+  compliancy: Int
+  adminChanges: Float
+  logInRealTime: Float
+  info: GenericScalar
+}
+
+enum CertificationLevel {
+  NO_CERTIFICATION
+  BRONZE
+  SILVER
+  GOLD
+  DIAMOND
+}
+
+type CheckOutput {
+  success: Boolean
+  userId: Int
+}
+
+type Comment {
+  receptionTime: TimeStamp!
+  missionId: Int!
+  text: String!
+  submitterId: Int!
+  id: Int!
+  mission: Mission
+  submitter: User
+}
+
+type Company {
+  siren: String
+  phoneNumber: String
+  numberWorkers: Int
+  hasCeasedActivity: Boolean!
+  id: Int!
+  business: Business
+  nbWorkers: Int
+  weeklyThresholds: WeeklyThresholdsOutput
+  name: String
+  legalName: String
+  users(fromDate: Date, toDate: Date): [User]
+  currentUsers: [User]
+  workDays(fromDate: Date, untilDate: Date, first: Int, after: String, userIds: [Int]): WorkDayConnection
+  missions(fromTime: TimeStamp, untilTime: TimeStamp, after: String, first: Int, onlyEndedMissions: Boolean): MissionConnection
+  missionsDeleted(first: Int, fromTime: TimeStamp, untilTime: TimeStamp): MissionConnection
+  vehicles: [Vehicle]
+  employments(latestPerUser: Boolean = false, userIds: [Int]): [Employment]
+  knownAddresses: [CompanyKnownAddress]
+  settings: CompanySettings
+  sirets: [String]
+  teams: [Team]
+  authorizedClients: [OAuth2Client]
+  hasNoActivity: Boolean
+  currentAdmins: [User]
+  hasNoActiveAdmins: Boolean
+  currentCompanyCertification: CompanyCertificationType
+  dashboardSummary: DashboardSummary
+  regulatoryAlertsRecap(month: ShortMonth!, uniqueUserId: Int, teamId: Int, fromDate: Date, toDate: Date): RegulatoryAlertsSummary
+  adminRegulationComputationsByUserAndByDay(fromDate: Date, toDate: Date, userIds: [Int]): [CompanyAdminRegulationComputationsByUserAndDay]
+}
+
+type CompanyAdminRegulationComputationsByUserAndDay {
+  day: Date
+  userId: Int
+  nbAlertsDailyAdmin: Int
+  nbAlertsWeeklyAdmin: Int
+}
+
+type CompanyCertificationType {
+  isCertified: Boolean
+  certificationMedal: CertificationLevel
+  lastDayCertified: Date
+  startLastCertificationPeriod: Date
+  certificateCriterias: CertificateCriterias
+  badgeUrl: String
+}
+
+type CompanyKnownAddress implements BaseAddressOutput {
+  alias: String
+  id: Int!
+  name: String!
+  city: String
+  postalCode: String
+}
+
+type CompanySettings {
+  allowTeamMode: Boolean
+  allowTransfers: Boolean
+  requireKilometerData: Boolean
+  requireExpenditures: Boolean
+  requireSupportActivity: Boolean
+  requireMissionName: Boolean
+  allowOtherTask: Boolean
+  otherTaskLabel: String
+  allowTemporaryEmployees: Boolean
+}
+
+type ControlBulletinFields {
+  userBirthDate: String
+  userNationality: String
+  siren: String
+  companyAddress: String
+  locationDepartment: String
+  locationCommune: String
+  locationLieu: String
+  locationId: Int
+  vehicleRegistrationCountry: String
+  missionAddressBegin: String
+  missionAddressEnd: String
+  transportType: String
+  articlesNature: String
+  licenseNumber: String
+  licenseCopyNumber: String
+  observation: String
+  isVehicleImmobilized: Boolean
+  businessType: String
+  vehicleWeight: String
+  realVehicleWeight: Float
+}
+
+type ControlPictureOutput {
+  url: String
+}
+
+type ControllerControl {
+  creationTime: TimeStamp!
+  qrCodeGenerationTime: TimeStamp
+  userId: Int
+  controllerId: Int!
+  controlType: String
+  companyName: String
+  userFirstName: String
+  userLastName: String
+  vehicleRegistrationNumber: String
+  isDayPageFilled: Boolean
+  nbControlledDays: Int
+  controlBulletin: ControlBulletinFields
+  controlBulletinCreationTime: TimeStamp
+  controlBulletinUpdateTime: TimeStamp
+  controlBulletinFirstDownloadTime: JSONString
+  note: String
+  observedInfractions: [ObservedInfraction]
+  reportedInfractionsFirstUpdateTime: JSONString
+  reportedInfractionsLastUpdateTime: TimeStamp
+  reportedCustomInfractionsLastUpdateTime: TimeStamp
+  deliveredByHand: Boolean
+  sentToAdmin: Boolean
+  sentToDriver: Boolean
+  controlTime: TimeStamp
+  id: Int
+  user: User
+  controllerUser: ControllerUser
+  employments: [Employment]
+  missions(missionId: Int): [Mission]
+  historyStartDate: Date!
+  regulationComputationsByDay(submitterType: SubmitterTypeEnum): [RegulationComputationByDayOutput]
+  technicalIncidents: [TechnicalIncident]
+  siren: String
+  companyAddress: String
+  missionAddressBegin: String
+  businessTypeDuringControl: Business
+  nbReportedInfractions: Int
+  canTakePictures: Boolean
+  pictures: [ControlPictureOutput]
+  picturesExpiryDate: String
+}
+
+type ControllerUser {
+  grecoId: String
+  email: String
+  firstName: String!
+  lastName: String!
+  id: Int!
+  isMinistryOfInterior: Boolean!
+  isCtt: Boolean!
+  controls(fromDate: Date, toDate: Date, controlsType: String, limit: Int): [ControllerControl]
+}
+
+type DashboardSummary {
+  activeMissionsCount: Int
+  pendingValidationsCount: Int
+  pendingInvitationsCount: Int
+  inactiveEmployeesCount: Int
+  autoValidatedMissionsCount: Int
+  pendingInvitationEmploymentIds: [Int]
+  hasAnyMissionThisWeek: Boolean
+}
+
+scalar Date
+
+scalar DateTime
+
+type DetachmentRequestOutput {
+  requestedAt: Int
+  lastSentAt: Int
+}
+
+scalar Email
+
+type Employment {
+  receptionTime: TimeStamp!
+  dismissedAt: TimeStamp
+  validationStatus: String
+  startDate: String!
+  endDate: String
+  isTemporary: Boolean!
+  companyId: Int!
+  hasAdminRights: Boolean
+  userId: Int
+  email: String
+  hideEmail: Boolean
+  teamId: Int
+  lastActiveAt: TimeStamp
+  detachmentRequest: DetachmentRequestOutput
+  submitterId: Int
+  id: Int!
+  isActive: Boolean
+  isTerminated: Boolean
+  isInactive: Boolean
+  status: String
+  company: Company
+  team: Team
+  user: User
+  submitter: User
+  business: Business
+  isAcknowledged: Boolean
+  latestInviteEmailTime: TimeStamp
+  authorizedClients: [OAuth2Client]
+  shouldSeeCertificateInfo: Boolean
+  shouldForceNbWorkerInfo: Boolean
+  weeklyThresholds: WeeklyThresholdsOutput
+}
+
+input EmploymentInviteInput {
+  mail: Email
+  userId: Int
+  hasAdminRights: Boolean = false
+  isTemporary: Boolean = false
+  endDate: Date
+}
+
+type Employments {
+  createEmployment(companyId: Int!, endDate: Date, hasAdminRights: Boolean, isTemporary: Boolean, mail: Email, startDate: Date, teamId: Int, userId: Int): Employment
+  validateEmployment(employmentId: Int!): Employment
+  rejectEmployment(employmentId: Int!): Employment
+  terminateEmployment(employmentId: Int!, endDate: Date): Employment
+  updateTemporaryEndDate(employmentId: Int!, endDate: Date!): Employment
+  batchTerminateEmployments(employments: [TerminateEmploymentInput]!): [TerminateEmploymentResult]
+  cancelEmployment(employmentId: Int!): Void
+  reattachEmployment(companyId: Int!, endDate: Date, isTemporary: Boolean = false, userId: Int!): ReattachEmployment
+  sendInvitationsReminders(employmentIds: [Int]!): SendInvitationsReminders
+  batchCreateWorkerEmployments(companyId: Int!, entries: [EmploymentInviteInput] = [], mails: [Email] = [], userIds: [Int] = []): [Employment]
+  changeEmployeeRole(employmentId: Int!, hasAdminRights: Boolean!): Company
+  changeEmployeeBusinessType(businessType: String!, employmentId: Int!, transportType: String!): Company
+  changeEmployeeTeam(companyId: Int!, employmentId: Int, teamId: Int, userId: Int): Company
+  updateHideEmail(employmentId: Int!, hideEmail: Boolean!): Employment
+  requestDetachment(employmentId: Int!): Employment
+}
+
+type Expenditure {
+  receptionTime: TimeStamp!
+  dismissedAt: TimeStamp
+  missionId: Int!
+  type: ExpenditureTypeEnum!
+  spendingDate: Date!
+  userId: Int!
+  submitterId: Int!
+  id: Int!
+  dismissAuthorId: Int
+  mission: Mission
+  user: User
+  submitter: User
+  dismissAuthor: User
+}
+
+scalar ExpenditureTypeEnum
+
+scalar GenericScalar
+
+scalar JSONString
+
+type LocationEntry implements BaseAddressOutput {
+  receptionTime: TimeStamp!
+  missionId: Int!
+  kilometerReading: Int
+  submitterId: Int!
+  id: Int
+  submitter: User
+  name: String!
+  city: String
+  postalCode: String
+  alias: String
+}
+
+scalar LocationEntryTypeEnum
+
+type LoginOutput {
+  accessToken: String
+  refreshToken: String
+  totpRequired: Boolean
+}
+
+type Mission {
+  receptionTime: TimeStamp!
+  name: String
+  companyId: Int!
+  context: GenericScalar
+  vehicleId: Int
+  pastRegistrationJustification: String
+  submitterId: Int!
+  id: Int!
+  company: Company
+  vehicle: Vehicle
+  submitter: User
+  activities(includeDismissedActivities: Boolean): [Activity]
+  expenditures(includeDismissedExpenditures: Boolean): [Expenditure]
+  validations: [MissionValidation]
+  comments: [Comment]
+  startLocation: LocationEntry
+  endLocation: LocationEntry
+  isEndedForSelf: Boolean
+  deletedAt: TimeStamp
+  isHoliday: Boolean
+  deletedBy: String
+  endedUserIds: [Int]
+}
+
+type MissionConnection {
+  pageInfo: PageInfo!
+  edges: [MissionEdge]!
+}
+
+type MissionEdge {
+  node: Mission
+  cursor: String!
+}
+
+type MissionValidation {
+  receptionTime: TimeStamp!
+  missionId: Int!
+  isAdmin: Boolean!
+  isAuto: Boolean!
+  justification: OverValidationJustification
+  context: GenericScalar
+  userId: Int
+  submitterId: Int
+  id: Int!
+  mission: Mission
+  user: User
+  submitter: User
+}
+
+type Mutations {
+  auth: Auth
+  activities: Activities
+  employments: Employments
+  teams: Teams
+  updateCompanyDetails(applyBusinessTypeToEmployees: Boolean, companyId: Int!, newBusinessType: String, newName: String, newNbWorkers: Int, newPhoneNumber: String, newTransportType: String): Company
+}
+
+type Notification {
+  creationTime: TimeStamp
+  type: NotificationType!
+  read: Boolean!
+  data: JSONString
+  id: Int
+}
+
+enum NotificationType {
+  MISSION_CHANGES_WARNING
+  NEW_MISSION_BY_ADMIN
+  MISSION_AUTO_VALIDATION
+}
+
+type OAuth2Client {
+  name: String!
+  id: Int!
+}
+
+type ObservedInfraction {
+  date: String
+  label: String
+  description: String
+  articles: String
+  type: String
+  unit: String
+  sanction: String
+  extra: GenericScalar
+  isReportable: Boolean
+  isReported: Boolean
+  business: Business
+}
+
+enum OverValidationJustification {
+  PERSONAL
+  PROFESSIONAL
+  TIME_OFF
+}
+
+scalar OverValidationJustificationEnum
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type Queries {
+  output(items: [BulkActivityItem]): Activity
+  mission(id: Int!): Mission
+  company(id: Int!): Company
+  checkAuth: CheckOutput!
+  user(id: Int!): User
+  me: User
+}
+
+type ReattachEmployment {
+  employment: Employment
+  emailSent: Boolean
+}
+
+type RegulationCheck {
+  type: RegulationCheckTypeEnum!
+  label: String!
+  regulationRule: RegulationRuleEnum
+  variables: JSONString
+  unit: UnitTypeEnum!
+  id: Int
+  description: String!
+  alert: RegulatoryAlert
+}
+
+scalar RegulationCheckTypeEnum
+
+type RegulationComputation {
+  creationTime: JSONString!
+  day: Date!
+  submitterType: SubmitterTypeEnum!
+  userId: Int
+  id: Int
+  user: User
+  regulationChecks(unit: UnitTypeEnum): [RegulationCheck]
+}
+
+type RegulationComputationByDayOutput {
+  day: Date
+  regulationComputations: [RegulationComputation]
+}
+
+scalar RegulationRuleEnum
+
+type RegulatoryAlert {
+  extra: GenericScalar
+  id: Int
+}
+
+type RegulatoryAlertsSummary {
+  hasAnyComputation: Boolean
+  month: String
+  totalNbAlerts: Int
+  totalNbAlertsPreviousMonth: Int
+  dailyAlerts: [AlertsGroup]
+  weeklyAlerts: [AlertsGroup]
+}
+
+type SendInvitationsReminders {
+  success: Boolean
+  sentToEmploymentIds: [Int]
+}
+
+scalar ShortMonth
+
+scalar SubmitterTypeEnum
+
+enum SurveyAction {
+  DISPLAY
+  CLOSE
+  SUBMIT
+}
+
+type Team {
+  creationTime: TimeStamp!
+  name: String!
+  adminUsers: [User]
+  vehicles: [Vehicle]
+  knownAddresses: [CompanyKnownAddress]
+  id: Int
+  users: [User]
+}
+
+type Teams {
+  createTeam(adminIds: [Int], companyId: Int!, knownAddressIds: [Int], name: String!, userIds: [Int], vehicleIds: [Int]): Company
+  deleteTeam(teamId: Int!): Company
+  updateTeam(adminIds: [Int], knownAddressIds: [Int], name: String!, teamId: Int!, userIds: [Int], vehicleIds: [Int]): Company
+}
+
+type TechnicalIncident {
+  creationTime: JSONString!
+  technicalType: TechnicalIncidentTypeEnum
+  startTime: TimeStamp!
+  endTime: TimeStamp
+  description: String
+  id: Int
+  nature: TechnicalIncidentNatureEnum
+  isOngoing: Boolean
+  effectiveEndTime: TimeStamp!
+}
+
+scalar TechnicalIncidentNatureEnum
+
+scalar TechnicalIncidentTypeEnum
+
+input TerminateEmploymentInput {
+  employmentId: Int!
+  endDate: Date
+}
+
+type TerminateEmploymentResult {
+  employmentId: Int
+  success: Boolean
+  error: String
+}
+
+scalar TimeStamp
+
+enum TransportType {
+  TRM
+  TRV
+  DEM
+}
+
+scalar UnitTypeEnum
+
+type User {
+  creationTime: TimeStamp
+  email: String
+  firstName: String!
+  lastName: String!
+  gender: String
+  admin: Boolean!
+  bizdev: Boolean!
+  phoneNumber: String
+  hasConfirmedEmail: Boolean!
+  hasActivatedEmail: Boolean!
+  disabledWarnings: [String]
+  id: Int!
+  birthDate: String
+  totpEnabled: Boolean
+  isImpersonated: Boolean
+  timezoneName: String
+  shouldUpdatePassword: Boolean
+  notifications: [Notification]
+  activities(fromTime: TimeStamp, untilTime: TimeStamp, first: Int, after: String): ActivityConnection
+  workDays(fromDate: Date, untilDate: Date, first: Int, after: String): WorkDayConnection
+  missions(fromTime: TimeStamp, untilTime: TimeStamp, first: Int, after: String, includeDeletedMissions: Boolean): MissionConnection
+  currentEmployments: [Employment]
+  employments(fromDate: Date, untilDate: Date, includePending: Boolean): [Employment]
+  adminedCompanies(companyIds: [Int]): [Company]
+  userAgreementStatus: UserAgreement
+  regulationComputationsByDay(submitterType: SubmitterTypeEnum, fromDate: Date, toDate: Date): [RegulationComputationByDayOutput]
+  userControls: [ControllerControl]
+  surveyActions: [UserSurveyActions]
+  hadEnoughBreakLastMission: Boolean
+}
+
+type UserAgreement {
+  cguVersion: String!
+  answerDate: TimeStamp!
+  expiresAt: TimeStamp
+  isBlacklisted: Boolean
+  id: Int
+  shouldAcceptCgu: Boolean
+  hasAcceptedCgu: Boolean
+  hasRejectedCgu: Boolean
+}
+
+type UserSurveyActions {
+  creationTime: TimeStamp
+  surveyId: String!
+  action: SurveyAction!
+  id: Int
+}
+
+type UserTokens {
+  accessToken: String
+  refreshToken: String
+}
+
+type Vehicle {
+  creationTime: JSONString!
+  registrationNumber: String!
+  alias: String
+  companyId: Int!
+  terminatedAt: JSONString
+  lastKilometerReading: Int
+  id: Int
+  company: Company
+  name: String
+}
+
+type Void {
+  success: Boolean!
+}
+
+type WeeklyThresholdsOutput {
+  maxWorkInHours: Int
+  minRestInHours: Int
+  maxWorkedDays: Int
+}
+
+type WorkDayConnection {
+  pageInfo: PageInfo!
+  edges: [WorkDayEdge]!
+}
+
+type WorkDayEdge {
+  node: WorkDayOutput
+  cursor: String!
+}
+
+type WorkDayOutput {
+  user: User
+  userId: Int
+  expenditures: GenericScalar
+  day: Date
+  startTime: TimeStamp
+  lastActivityStartTime: TimeStamp
+  endTime: TimeStamp
+  serviceDuration: Int
+  totalWorkDuration: Int
+  missionNames: GenericScalar
+  activityDurations: GenericScalar
+}
