@@ -9,9 +9,13 @@ ROOMS = '{"healthcheck": "!hc:tchap", "crons": "!cr:tchap"}'
 
 class TestSendTchapMessage(unittest.TestCase):
     def _send(self, rooms, channel="healthcheck"):
-        with patch.dict(
-            app.config, {"TCHAP_ACCESS_TOKEN": "token", "TCHAP_ROOM_ID": rooms}
-        ), patch("app.helpers.tchap.requests.put") as put:
+        with (
+            patch.dict(
+                app.config,
+                {"TCHAP_ACCESS_TOKEN": "token", "TCHAP_ROOM_ID": rooms},
+            ),
+            patch("app.helpers.tchap.requests.put") as put,
+        ):
             put.return_value.ok = True
             put.return_value.json.return_value = {"event_id": "$event"}
             sent = send_tchap_message("hello", channel)
@@ -34,8 +38,9 @@ class TestSendTchapMessage(unittest.TestCase):
 
     def test_invalid_rooms_are_logged_and_not_sent(self):
         for rooms in ("!hc:tchap", '["!hc:tchap"]'):
-            with self.subTest(rooms=rooms), self.assertLogs(
-                app.logger, "ERROR"
+            with (
+                self.subTest(rooms=rooms),
+                self.assertLogs(app.logger, "ERROR"),
             ):
                 sent, put = self._send(rooms)
             self.assertFalse(sent)
@@ -47,9 +52,13 @@ class TestSendTchapMessage(unittest.TestCase):
         self.assertTrue(sent)
 
     def test_response_without_event_id_is_a_failure(self):
-        with patch.dict(
-            app.config, {"TCHAP_ACCESS_TOKEN": "token", "TCHAP_ROOM_ID": ROOMS}
-        ), patch("app.helpers.tchap.requests.put") as put:
+        with (
+            patch.dict(
+                app.config,
+                {"TCHAP_ACCESS_TOKEN": "token", "TCHAP_ROOM_ID": ROOMS},
+            ),
+            patch("app.helpers.tchap.requests.put") as put,
+        ):
             put.return_value.ok = True
             put.return_value.json.return_value = {}
             self.assertFalse(send_tchap_message("hello", "healthcheck"))

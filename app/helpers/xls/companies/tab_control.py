@@ -1,7 +1,11 @@
 from collections import defaultdict
 
 from app.helpers.pdf.control_bulletin import NATINF_METADATA
-from app.helpers.xls.columns import ExcelColumn, very_light_red_hex, light_grey_hex
+from app.helpers.xls.columns import (
+    ExcelColumn,
+    very_light_red_hex,
+    light_grey_hex,
+)
 from app.helpers.xls.common import (
     formats,
     write_tab_headers,
@@ -13,7 +17,9 @@ from app.helpers.xls.companies.headers import write_sheet_header
 
 
 class InfractionRow:
-    def __init__(self, natinf, nature, count, dates, qualification, definition):
+    def __init__(
+        self, natinf, nature, count, dates, qualification, definition
+    ):
         self.natinf = natinf
         self.nature = nature
         self.count = count
@@ -86,21 +92,15 @@ COLUMNS_CONTROL = [
 COLUMNS_CONTROL_DATA = COLUMNS_CONTROL[1:]
 
 
-def write_control_sheet(
-    wb, wdays_by_user, companies, min_date, max_date
-):
+def write_control_sheet(wb, wdays_by_user, companies, min_date, max_date):
     sheet = wb.add_worksheet("Contrôle")
     sheet.protect()
 
     write_sheet_header(wb, sheet, companies, max_date, min_date)
 
     row_idx = 3
-    for user in sorted(
-        wdays_by_user.keys(), key=lambda u: u.display_name
-    ):
-        grouped = _collect_user_infractions(
-            user.id, min_date, max_date
-        )
+    for user in sorted(wdays_by_user.keys(), key=lambda u: u.display_name):
+        grouped = _collect_user_infractions(user.id, min_date, max_date)
         if not grouped:
             continue
 
@@ -152,9 +152,7 @@ def write_control_sheet(
 
 
 def _collect_user_infractions(user_id, min_date, max_date):
-    alerts_by_day = get_filtered_alerts_by_day(
-        user_id, min_date, max_date
-    )
+    alerts_by_day = get_filtered_alerts_by_day(user_id, min_date, max_date)
     grouped = defaultdict(lambda: {"count": 0, "dates": set()})
     for day, day_alerts in alerts_by_day.items():
         for alert in day_alerts:

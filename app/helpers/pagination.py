@@ -55,12 +55,16 @@ def paginate_query(
     page_info = PageInfo(
         has_next_page=has_next_page,
         has_previous_page=False,
-        start_cursor=_opacify_cursor_string(item_to_cursor(results[0]))
-        if results
-        else None,
-        end_cursor=_opacify_cursor_string(item_to_cursor(results[-1]))
-        if results
-        else None,
+        start_cursor=(
+            _opacify_cursor_string(item_to_cursor(results[0]))
+            if results
+            else None
+        ),
+        end_cursor=(
+            _opacify_cursor_string(item_to_cursor(results[-1]))
+            if results
+            else None
+        ),
     )
 
     if connection_cls:

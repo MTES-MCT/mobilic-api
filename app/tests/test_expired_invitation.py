@@ -7,7 +7,6 @@ from app.tests import BaseTest, test_post_graphql_unexposed
 from app.tests.helpers import make_authenticated_request, ApiRequests
 from app.seed import UserFactory, CompanyFactory, EmploymentFactory
 
-
 QUERY_INVITATION = """
     query ($token: String!) {
         employment(token: $token) {

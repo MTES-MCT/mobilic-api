@@ -23,16 +23,18 @@ FAKE_NAME = "rapport_activites.xlsx"
 
 
 def post_authenticated(url, user, json=None):
-    with app.test_client(
-        mock_authentication_with_user=user
-    ) as c, app.app_context():
+    with (
+        app.test_client(mock_authentication_with_user=user) as c,
+        app.app_context(),
+    ):
         return c.post(url, json=json or {})
 
 
 def get_authenticated(url, user):
-    with app.test_client(
-        mock_authentication_with_user=user
-    ) as c, app.app_context():
+    with (
+        app.test_client(mock_authentication_with_user=user) as c,
+        app.app_context(),
+    ):
         return c.get(url)
 
 

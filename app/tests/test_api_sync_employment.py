@@ -21,7 +21,6 @@ from app.tests.helpers import (
     make_protected_request,
 )
 
-
 employee1 = {
     "firstName": "Prénom_test1",
     "lastName": "Nom_test1",
@@ -216,9 +215,12 @@ class TestApiSyncEmployment(BaseTest):
             client_id=self.client_id,
         )
 
-        with patch.object(
-            mailer, "generate_third_party_software_employment_access_email"
-        ) as mock_generate, patch.object(mailer, "send_batch"):
+        with (
+            patch.object(
+                mailer, "generate_third_party_software_employment_access_email"
+            ) as mock_generate,
+            patch.object(mailer, "send_batch"),
+        ):
             send_third_party_sync_emails(
                 self.client_id,
                 [

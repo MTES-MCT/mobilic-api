@@ -190,7 +190,7 @@ class C1BSigningKey(BaseModel, RSAKey):
         cert_part_to_sign = certificate[:106]
         cert_part_to_add_in_clear = certificate[106:]
 
-        to_sign = b"\x6A" + cert_part_to_sign + certificate_hash + b"\xBC"
+        to_sign = b"\x6a" + cert_part_to_sign + certificate_hash + b"\xbc"
 
         signed = authority.sign(to_sign)
 

@@ -9,7 +9,6 @@ from app.helpers.errors import (
 )
 from app.models import User
 
-
 IMPERSONATION_EXPIRATION = timedelta(hours=2)
 
 

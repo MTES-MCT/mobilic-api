@@ -74,9 +74,9 @@ class RegulationsTest(BaseTest):
         mission = Mission(
             name=mission_name,
             company=company if company else self.company,
-            reception_time=reception_time
-            if reception_time
-            else datetime.now(),
+            reception_time=(
+                reception_time if reception_time else datetime.now()
+            ),
             submitter=submitter,
         )
         db.session.add(mission)
@@ -88,9 +88,11 @@ class RegulationsTest(BaseTest):
                     submitter=submitter,
                     user=submitter,
                     mission=mission,
-                    type=work_period[2]
-                    if len(work_period) >= 3
-                    else ActivityType.DRIVE,
+                    type=(
+                        work_period[2]
+                        if len(work_period) >= 3
+                        else ActivityType.DRIVE
+                    ),
                     switch_mode=False,
                     reception_time=work_period[1],
                     start_time=work_period[0],

@@ -601,7 +601,7 @@ def get_greco_xml_and_filename(control):
 
 def send_control_as_greco_xml(control):
 
-    (xml_data, file_name) = get_greco_xml_and_filename(control)
+    xml_data, file_name = get_greco_xml_and_filename(control)
 
     memory_file = BytesIO()
     memory_file.write(xml_data)
@@ -616,6 +616,6 @@ def send_control_as_greco_xml(control):
 
 
 def temp_write_greco_xml(control):
-    (xml_data, file_name) = get_greco_xml_and_filename(control)
+    xml_data, file_name = get_greco_xml_and_filename(control)
     with open(file_name, "wb") as file:
         file.write(xml_data)

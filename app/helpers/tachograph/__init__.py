@@ -77,7 +77,7 @@ class FileSpecs:
     APPLICATION_IDENTIFICATION = FileSpec(
         b"\x05\x01",
         10,
-        default_content=b"\x01\x00\x4D\x0c\x18"
+        default_content=b"\x01\x00\x4d\x0c\x18"
         + ACTIVITY_BYTES.to_bytes(2, "big")
         + MAX_VEHICLE_RECORDS.to_bytes(2, "big")
         + b"\x70",
@@ -86,11 +86,11 @@ class FileSpecs:
 
     # https://eur-lex.europa.eu/legal-content/FR/TXT/PDF/?uri=CELEX:02016R0799-20200226&from=EN#page=235
     # Card certificate (PKI)
-    CARD_CERTIFICATE = FileSpec(b"\xC1\x00", 194, default_content=bytes(194))
+    CARD_CERTIFICATE = FileSpec(b"\xc1\x00", 194, default_content=bytes(194))
 
     # https://eur-lex.europa.eu/legal-content/FR/TXT/PDF/?uri=CELEX:02016R0799-20200226&from=EN#page=235
     # Country certificate (PKI)
-    CA_CERTIFICATE = FileSpec(b"\xC1\x08", 194, default_content=bytes(194))
+    CA_CERTIFICATE = FileSpec(b"\xc1\x08", 194, default_content=bytes(194))
 
     # https://eur-lex.europa.eu/legal-content/FR/TXT/PDF/?uri=CELEX:02016R0799-20200226&from=EN#page=235
     # Domain information about the card (registraton number, issuing authority, ...) and its holder (name, birth date, ...)

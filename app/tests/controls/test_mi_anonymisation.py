@@ -259,13 +259,17 @@ class TestMIGrecoIdValidation(ControlsTestSimple):
         control = MagicMock()
         control.controller_user = ctt_controller
 
-        with patch(
-            "app.helpers.pdf.control_bulletin._generate_part_one"
-        ) as mock_p1, patch(
-            "app.helpers.pdf.control_bulletin._generate_part_two"
-        ) as mock_p2, patch(
-            "app.helpers.pdf.control_bulletin.generate_pdf_from_list"
-        ) as mock_list:
+        with (
+            patch(
+                "app.helpers.pdf.control_bulletin._generate_part_one"
+            ) as mock_p1,
+            patch(
+                "app.helpers.pdf.control_bulletin._generate_part_two"
+            ) as mock_p2,
+            patch(
+                "app.helpers.pdf.control_bulletin.generate_pdf_from_list"
+            ) as mock_list,
+        ):
             mock_p1.return_value = b"p1"
             mock_p2.return_value = b"p2"
             mock_list.return_value = b"pdf"

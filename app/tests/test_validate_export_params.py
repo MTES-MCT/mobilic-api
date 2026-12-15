@@ -13,9 +13,10 @@ from app import app
 
 def test_post_rest_authenticated(url, json, user):
     """Helper to test REST endpoints with authentication"""
-    with app.test_client(
-        mock_authentication_with_user=user
-    ) as c, app.app_context():
+    with (
+        app.test_client(mock_authentication_with_user=user) as c,
+        app.app_context(),
+    ):
         return c.post(url, json=json)
 
 

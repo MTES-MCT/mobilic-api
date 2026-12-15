@@ -108,8 +108,7 @@ class Company(BaseModel, WithEmploymentHistory, HasBusiness):
         safe_end = end or date.today()
         safe_start = start or VERY_LONG_AGO.date()
 
-        sql = text(
-            """
+        sql = text("""
             SELECT u.*
             FROM "user" u
             JOIN (
@@ -123,8 +122,7 @@ class Company(BaseModel, WithEmploymentHistory, HasBusiness):
                 ORDER BY user_id, start_date DESC
             ) e ON e.user_id = u.id
             WHERE has_admin_rights is true
-            """
-        )
+            """)
         return (
             db.session.query(User)
             .from_statement(sql)

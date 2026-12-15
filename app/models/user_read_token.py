@@ -10,7 +10,6 @@ from app.helpers.graphene_types import TimeStamp, BaseSQLAlchemyObjectType
 from app.models.base import BaseModel
 from app.helpers.errors import InvalidTokenError, TokenExpiredError
 
-
 TOKEN_BYTES_LENGTH = 32
 
 

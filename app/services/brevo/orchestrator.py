@@ -9,7 +9,6 @@ from app.helpers.brevo import BrevoApiClient, BrevoRequestError
 from .acquisition_data_finder import AcquisitionDataFinder
 from .activation_data_finder import ActivationDataFinder
 
-
 logger = logging.getLogger(__name__)
 
 

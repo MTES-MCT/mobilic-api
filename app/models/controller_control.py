@@ -19,7 +19,6 @@ from app.helpers.submitter_type import SubmitterType
 from app.models import User, RegulationCheck
 from app.models.base import BaseModel, RandomNineIntId
 
-
 CUSTOM_CHECK_TYPE = "custom"
 
 

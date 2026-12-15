@@ -229,9 +229,7 @@ class TestDisputeActivities(BaseTest):
             post__company=self.company, post__has_admin_rights=True
         )
         worker = UserFactory.create(post__company=self.company)
-        another_worker = UserFactory.create(
-            post__company=self.company
-        )
+        another_worker = UserFactory.create(post__company=self.company)
         self.admin_id = admin.id
         self.worker_id = worker.id
         self.another_worker_id = another_worker.id
@@ -284,9 +282,7 @@ class TestDisputeActivities(BaseTest):
                 text="Horaires incorrects",
             ),
         )
-        dispute = response["data"]["activities"]["disputeActivity"][
-            "dispute"
-        ]
+        dispute = response["data"]["activities"]["disputeActivity"]["dispute"]
         self.assertEqual("created", dispute["status"])
         self.assertEqual("Horaires incorrects", dispute["text"])
         db_activity = Activity.query.get(self.activity_id)
@@ -337,8 +333,8 @@ class TestDisputeActivities(BaseTest):
                 MissionValidation.mission_id == self.mission_id,
                 MissionValidation.is_admin.is_(True),
             ).first()
-            admin_validation.reception_time = (
-                datetime.now() - timedelta(days=16)
+            admin_validation.reception_time = datetime.now() - timedelta(
+                days=16
             )
             db.session.commit()
 
@@ -394,9 +390,7 @@ class TestDisputeActivities(BaseTest):
             query=ApiRequests.cancel_dispute,
             variables=dict(activity_id=self.activity_id),
         )
-        dispute = response["data"]["activities"]["cancelDispute"][
-            "dispute"
-        ]
+        dispute = response["data"]["activities"]["cancelDispute"]["dispute"]
         self.assertEqual("cancelled", dispute["status"])
         db_activity = Activity.query.get(self.activity_id)
         self.assertEqual("cancelled", db_activity.dispute["status"])

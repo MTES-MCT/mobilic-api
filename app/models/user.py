@@ -40,8 +40,7 @@ class User(BaseModel, RandomNineIntId, WithEmploymentHistory):
     gender = enum_column(Gender, nullable=True)
     admin = db.Column(db.Boolean, default=False, nullable=False)
     bizdev = db.Column(
-        db.Boolean, default=False, nullable=False,
-        server_default="false"
+        db.Boolean, default=False, nullable=False, server_default="false"
     )
     ssn = db.Column(db.String(13), nullable=True)
 

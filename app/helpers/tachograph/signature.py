@@ -29,7 +29,7 @@ def sign_file(file, sk):
         b"\x00\x01"
         + b"\xff" * 90
         + b"\x00"
-        + b"\x30\x21\x30\x09\x06\x05\x2B\x0E\x03\x02\x1A\x05\x00\x04\x14"
+        + b"\x30\x21\x30\x09\x06\x05\x2b\x0e\x03\x02\x1a\x05\x00\x04\x14"
         + file_hash
     )
     file.signature = sk.sign(to_sign)
@@ -47,8 +47,8 @@ def verify_certificate_and_get_pk(certificate, ca_pk):
     decrypted_certificate_signature = ca_pk.decrypt(certificate_signature)
 
     if (
-        decrypted_certificate_signature[0:1] != b"\x6A"
-        or decrypted_certificate_signature[-1:] != b"\xBC"
+        decrypted_certificate_signature[0:1] != b"\x6a"
+        or decrypted_certificate_signature[-1:] != b"\xbc"
     ):
         raise ValueError(f"Unable to open certificate with the public key")
 
@@ -74,7 +74,7 @@ def verify_signature(content, signature, pk):
     if (
         decoded_signature[:-35] != b"\x00\x01" + b"\xff" * 90 + b"\x00"
         or decoded_signature[-35:-20]
-        != b"\x30\x21\x30\x09\x06\x05\x2B\x0E\x03\x02\x1A\x05\x00\x04\x14"
+        != b"\x30\x21\x30\x09\x06\x05\x2b\x0e\x03\x02\x1a\x05\x00\x04\x14"
     ):
         return FileSignatureErrors.PK_USED_IS_LIKELY_WRONG
     if decoded_signature[-20:] != sha1(content).digest():

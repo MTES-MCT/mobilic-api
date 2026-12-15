@@ -245,8 +245,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_activity")}
                 SELECT ma.anonymized_id, a.type, mu.anonymized_id,
                        ms.anonymized_id, mm.anonymized_id,
@@ -272,8 +271,7 @@ class AnonymizationExecutor:
                     AND ms.original_id = a.submitter_id
                 WHERE a.mission_id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, "activity")
@@ -311,8 +309,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_activity_version")}
                 SELECT mav.anonymized_id,
                        date_trunc('month', av.creation_time),
@@ -338,8 +335,7 @@ class AnonymizationExecutor:
                     AND ms.original_id = av.submitter_id
                 WHERE a.mission_id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, LABEL_ACTIVITY_VERSION)
@@ -368,8 +364,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_mission_end")}
                 SELECT mme.anonymized_id,
                        date_trunc('month', me.creation_time),
@@ -385,8 +380,7 @@ class AnonymizationExecutor:
                     AND ms.original_id = me.submitter_id
                 WHERE me.mission_id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, LABEL_MISSION_END)
@@ -416,8 +410,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_mission_validation")}
                 SELECT mmv.anonymized_id,
                        date_trunc('month', v.creation_time),
@@ -434,8 +427,7 @@ class AnonymizationExecutor:
                     AND mu.original_id = v.user_id
                 WHERE v.mission_id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, LABEL_MISSION_VALIDATION)
@@ -473,8 +465,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_location_entry")}
                 SELECT mle.anonymized_id, ms.anonymized_id, le.type,
                        date_trunc('month', le.creation_time),
@@ -495,8 +486,7 @@ class AnonymizationExecutor:
                     AND mcka.original_id = le.company_known_address_id
                 WHERE le.mission_id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, LABEL_LOCATION_ENTRY)
@@ -558,8 +548,7 @@ class AnonymizationExecutor:
             mission_ids,
         )
         result = self.db.execute(
-            text(
-                f"""
+            text(f"""
                 {anon_insert_clause("anon_mission")}
                 SELECT mm.anonymized_id,
                        date_trunc('month', m.creation_time),
@@ -573,8 +562,7 @@ class AnonymizationExecutor:
                     AND mc.original_id = m.company_id
                 WHERE m.id = ANY(:mids)
                 ON CONFLICT (id) DO NOTHING
-                """
-            ),
+                """),
             {"mids": list(mission_ids)},
         )
         self.log_anonymization(result.rowcount, "mission")

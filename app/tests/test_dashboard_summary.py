@@ -27,7 +27,6 @@ from app.tests.helpers import (
     make_authenticated_request,
 )
 
-
 EDIT_ACTIVITY_MUTATION = """
     mutation ($activityId: Int!, $startTime: TimeStamp) {
         activities {

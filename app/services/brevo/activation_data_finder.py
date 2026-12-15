@@ -39,7 +39,9 @@ class ActivationDataFinder:
 
         company_ids = [c["id"] for c in companies_base]
         creator_activation = get_creator_activation_status(company_ids)
-        first_mission_dates = self._get_first_mission_validation_dates(company_ids)
+        first_mission_dates = self._get_first_mission_validation_dates(
+            company_ids
+        )
         activity_email_status = self._get_activity_email_status(company_ids)
 
         employment_stats = self._get_employment_stats(company_ids)
@@ -60,7 +62,8 @@ class ActivationDataFinder:
             mission_count = mission_stats.get(company_id, 0)
             first_mission_date = first_mission_dates.get(company_id)
             email_status = activity_email_status.get(
-                company_id, {"has_first_email": False, "has_reminder_email": False}
+                company_id,
+                {"has_first_email": False, "has_reminder_email": False},
             )
             admin = admin_info.get(company_id, {})
 
@@ -221,7 +224,8 @@ class ActivationDataFinder:
             .join(Email, Email.employment_id == Employment.id)
             .filter(
                 Employment.company_id.in_(company_ids),
-                Email.type == EmailType.COMPANY_WITH_EMPLOYEE_BUT_WITHOUT_ACTIVITY,
+                Email.type
+                == EmailType.COMPANY_WITH_EMPLOYEE_BUT_WITHOUT_ACTIVITY,
             )
             .distinct()
             .all()
@@ -239,7 +243,9 @@ class ActivationDataFinder:
             .all()
         )
 
-        first_email_company_ids = {stat.company_id for stat in first_email_stats}
+        first_email_company_ids = {
+            stat.company_id for stat in first_email_stats
+        }
         reminder_email_company_ids = {
             stat.company_id for stat in reminder_email_stats
         }
@@ -263,7 +269,9 @@ class ActivationDataFinder:
         has_reminder_email = metrics.get("has_reminder_email", False)
 
         if missions >= 1 and first_mission_date:
-            days_to_first_mission = (first_mission_date - company_creation_date).days
+            days_to_first_mission = (
+                first_mission_date - company_creation_date
+            ).days
             if days_to_first_mission <= self.config.ACTIVATION_DEADLINE_DAYS:
                 return "gagnée"
 
@@ -273,7 +281,10 @@ class ActivationDataFinder:
         if missions == 0:
             if has_reminder_email:
                 return "Entreprise sans mission : relancée par mail à J+14"
-            if has_first_email and days >= self.config.ACTIVATION_PHONING_J10_DAYS:
+            if (
+                has_first_email
+                and days >= self.config.ACTIVATION_PHONING_J10_DAYS
+            ):
                 return "Entreprise sans mission à J+10"
             if has_first_email:
                 return "Entreprise sans mission : relancée par mail à J+7"

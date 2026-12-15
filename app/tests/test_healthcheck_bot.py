@@ -45,9 +45,12 @@ class TestHealthcheckBot(BaseTest):
     ):
         create_healthcheck_bot(nb_employees=2)
 
-        with route_bot_http_to_test_client(), patch(
-            "app.jobs.platform_health_check.send_tchap_message"
-        ) as mock_tchap:
+        with (
+            route_bot_http_to_test_client(),
+            patch(
+                "app.jobs.platform_health_check.send_tchap_message"
+            ) as mock_tchap,
+        ):
             job_run_platform_health_checks()
         mock_tchap.assert_not_called()
         self.assertGreater(Activity.query.count(), 0)

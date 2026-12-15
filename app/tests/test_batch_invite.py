@@ -10,7 +10,6 @@ from app.models.employment import (
     EmploymentRequestValidationStatus,
 )
 
-
 BATCH_INVITE_MUTATION = """
     mutation (
         $companyId: Int!,

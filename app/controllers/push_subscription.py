@@ -33,9 +33,7 @@ class SavePushSubscription(AuthenticatedMutation):
             if existing.user_id == current_user.id:
                 existing.p256dh_key = p256dh
                 existing.auth_key = auth
-                existing.user_agent = request.headers.get(
-                    "User-Agent"
-                )
+                existing.user_agent = request.headers.get("User-Agent")
                 db.session.commit()
                 return Void(success=True)
             else:

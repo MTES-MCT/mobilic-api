@@ -913,11 +913,14 @@ class TestRequestDetachment(BaseTest):
         self.assertIsNone(detachment_request["last_sent_at"])
 
     def test_task_sends_to_single_admin(self):
-        with patch.object(
-            mailer, "send_detachment_request_email"
-        ) as mock_request, patch.object(
-            mailer, "send_detachment_relance_email"
-        ) as mock_relance:
+        with (
+            patch.object(
+                mailer, "send_detachment_request_email"
+            ) as mock_request,
+            patch.object(
+                mailer, "send_detachment_relance_email"
+            ) as mock_relance,
+        ):
             send_detachment_email(self.worker_employment_id, self.admin_id, 0)
             send_detachment_email(
                 self.worker_employment_id, self.admin_id, 0, "01/01/2026"

@@ -35,7 +35,6 @@ from app.tests import (
     test_post_graphql_unexposed,
 )
 
-
 START_IMPERSONATION = """
     mutation ($userId: Int!) {
         account {
@@ -1417,9 +1416,7 @@ class TestSanitizeSupportContext(BaseTest):
             impersonated_user_id=999,
         )
         with patch(self.LISTENER_G, g):
-            self.assertTrue(
-                sanitize_support_context(None)["is_support"]
-            )
+            self.assertTrue(sanitize_support_context(None)["is_support"])
 
     def test_forged_value_replaced_during_impersonation(self):
         from app.helpers.impersonate_listener import sanitize_support_context
@@ -1446,9 +1443,7 @@ class TestSupportTracing(BaseTest):
         self.admin = UserFactory.create(admin=True)
         self.company = CompanyFactory.create()
         self.worker = UserFactory.create()
-        EmploymentFactory.create(
-            user=self.worker, company=self.company
-        )
+        EmploymentFactory.create(user=self.worker, company=self.company)
         db.session.commit()
         self._orig_guard = app.config.get("IMPERSONATION_ALLOWED_TABLES")
         app.config["IMPERSONATION_ALLOWED_TABLES"] = (
@@ -1634,6 +1629,4 @@ class TestSupportTracing(BaseTest):
             )
             db.session.add(auto_val)
             db.session.commit()
-        self.assertIsNotNone(
-            MissionAutoValidation.query.get(auto_val.id)
-        )
+        self.assertIsNotNone(MissionAutoValidation.query.get(auto_val.id))
