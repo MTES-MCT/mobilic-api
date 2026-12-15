@@ -41,3 +41,9 @@ class VehicleOutput(BaseSQLAlchemyObjectType):
         model = Vehicle
 
     name = graphene.Field(graphene.String)
+    registration_number = graphene.Field(graphene.String)
+
+    def resolve_registration_number(self, info):
+        from app.domain.vehicle import format_registration_number
+
+        return format_registration_number(self.registration_number)

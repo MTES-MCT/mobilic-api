@@ -12,6 +12,20 @@ def canonicalize_registration_number(registration_number):
     return re.sub(r"[\s-]", "", registration_number or "").upper()
 
 
+def format_registration_number(registration_number):
+    # Keep in sync with the front-end formatRegistrationNumber
+    # (mobilic/common/utils/vehicles.js); idempotent.
+    canonical = canonicalize_registration_number(registration_number)
+    if not canonical:
+        return registration_number or ""
+    if re.fullmatch(r"[A-Z]{2}\d{3}[A-Z]{2}", canonical):
+        return f"{canonical[:2]}-{canonical[2:5]}-{canonical[5:]}"
+    if re.fullmatch(r"\d{6,8}", canonical):
+        cut = (len(canonical) + 1) // 2
+        return f"{canonical[:cut]} {canonical[cut:]}"
+    return canonical
+
+
 def find_or_create_vehicle(
     company_id,
     vehicle_id=None,

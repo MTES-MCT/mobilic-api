@@ -6,9 +6,11 @@ from app.domain.vehicle import (
     canonicalize_registration_number,
     find_or_create_vehicle,
     find_vehicle,
+    format_registration_number,
 )
 from app.helpers.errors import InvalidParamsError
 from app.models import Vehicle, Mission
+from app.models.vehicle import VehicleOutput
 from app.seed import CompanyFactory, UserFactory
 from app.seed.factories import VehicleFactory, MissionFactory
 from app.tests import BaseTest
@@ -239,4 +241,48 @@ class TestVehicleRegistrationNumber(BaseTest):
         self.assertEqual(
             len(find_vehicle("ab 123 cd", self.company.id)),
             1,
+        )
+
+    def test_format_siv_adds_dashes(self):
+        self.assertEqual(format_registration_number("ab123cd"), "AB-123-CD")
+        self.assertEqual(format_registration_number("AB-123-CD"), "AB-123-CD")
+
+    def test_format_military_groups_with_space(self):
+        self.assertEqual(format_registration_number("61840001"), "6184 0001")
+        self.assertEqual(format_registration_number("618400"), "618 400")
+
+    def test_format_empty_returns_original(self):
+        self.assertEqual(format_registration_number(None), "")
+        self.assertEqual(format_registration_number(""), "")
+        self.assertEqual(format_registration_number("---"), "---")
+
+    def test_format_foreign_or_fni_stays_canonical(self):
+        self.assertEqual(format_registration_number("1234ab56"), "1234AB56")
+        self.assertEqual(format_registration_number("b-1234-xy"), "B1234XY")
+
+    def test_format_is_idempotent(self):
+        for value in ["ab123cd", "61840001", "1234ab56", ""]:
+            once = format_registration_number(value)
+            self.assertEqual(format_registration_number(once), once)
+
+    def test_output_formats_registration_number_through_schema(self):
+        import graphene
+
+        vehicle = VehicleFactory.create(
+            company_id=self.company.id,
+            registration_number="AB123CD",
+        )
+
+        class Query(graphene.ObjectType):
+            vehicle = graphene.Field(VehicleOutput)
+
+            def resolve_vehicle(root, info):
+                return vehicle
+
+        result = graphene.Schema(query=Query).execute(
+            "{ vehicle { registrationNumber } }"
+        )
+        self.assertIsNone(result.errors)
+        self.assertEqual(
+            result.data["vehicle"]["registrationNumber"], "AB-123-CD"
         )
