@@ -27,7 +27,6 @@ from app.tests.helpers import (
     make_authenticated_request,
 )
 
-
 EDIT_ACTIVITY_MUTATION = """
     mutation ($activityId: Int!, $startTime: TimeStamp) {
         activities {
@@ -713,7 +712,7 @@ class TestPendingValidationsCache(BaseTest):
             mock_authentication_with_user=user,
             variables=dict(
                 activityId=activity.id,
-                startTime=int((now - timedelta(hours=1)).timestamp()),
+                startTime=int((now - timedelta(minutes=2)).timestamp()),
             ),
         )
         self.assertIsNone(response.json.get("errors"))
