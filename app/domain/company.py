@@ -10,7 +10,11 @@ from sqlalchemy.orm import joinedload
 
 from app import db, siren_api_client, app
 from app.helpers.mail_type import EmailType
-from app.helpers.siren import SIREN_API_MIN_SECONDS_BETWEEN_REQUESTS
+from app.helpers.siren import (
+    SIREN_API_MIN_SECONDS_BETWEEN_REQUESTS,
+    SIREN_API_RATE_LIMIT_WINDOW_SECONDS,
+    UnavailableSirenAPIError,
+)
 from app.jobs import log_execution
 from app.models import Company, CompanyCertification, UserAgreement
 from app.models import (
@@ -526,10 +530,17 @@ def job_update_ceased_activity_status():
     )
 
     for company in companies:
-        (
-            has_ceased_activity,
-            siren_info,
-        ) = siren_api_client.has_company_ceased_activity(company.siren)
+        try:
+            (
+                has_ceased_activity,
+                siren_info,
+            ) = siren_api_client.has_company_ceased_activity(company.siren)
+        except UnavailableSirenAPIError:
+            time.sleep(SIREN_API_RATE_LIMIT_WINDOW_SECONDS)
+            (
+                has_ceased_activity,
+                siren_info,
+            ) = siren_api_client.has_company_ceased_activity(company.siren)
         if has_ceased_activity:
             app.logger.info(f"{company} has ceased activity...")
 
