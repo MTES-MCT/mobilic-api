@@ -49,6 +49,7 @@ from app.controllers.controller import (
     ControllerSaveControlBulletin,
     ControllerChangeGrecoId,
     ControllerSaveReportedInfractions,
+    ControllerSelectOrganizationalUnitContact,
     ControllerUpdateDeliveryStatus,
 )
 from app.controllers.controller import Query as ControllerUserQuery
@@ -333,6 +334,9 @@ class PrivateMutations(graphene.ObjectType):
     controller_add_control_note = AddControlNote.Field()
     controller_update_control_time = UpdateControlTime.Field()
     controller_change_greco_id = ControllerChangeGrecoId.Field()
+    controller_select_organizational_unit_contact = (
+        ControllerSelectOrganizationalUnitContact.Field()
+    )
 
     generate_employment_token = GenerateEmploymentToken.Field()
 

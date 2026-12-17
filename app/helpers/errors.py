@@ -141,6 +141,16 @@ class AgentConnectIdpNotAllowedError(MobilicError):
     default_should_alert_team = False
 
 
+class OrganizationalUnitContactAlreadyClaimedError(MobilicError):
+    code = "ORGANIZATIONAL_UNIT_CONTACT_ALREADY_CLAIMED"
+    http_status_code = 409
+    default_should_alert_team = False
+    default_message = (
+        "This organizational unit has already been claimed by another"
+        " controller"
+    )
+
+
 class InvalidTokenError(MobilicError):
     code = "INVALID_TOKEN"
     default_should_alert_team = False

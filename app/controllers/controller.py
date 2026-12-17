@@ -50,8 +50,13 @@ from app.helpers.errors import (
     InvalidControlToken,
     ControlNotFound,
     InvalidParamsError,
+    OrganizationalUnitContactAlreadyClaimedError,
 )
 from app.helpers.graphene_types import TimeStamp
+from app.helpers.organizational_unit_matching import (
+    get_unclaimed_organizational_unit_contacts,
+    rank_organizational_unit_contact_candidates,
+)
 from app.helpers.pdf.control_bulletin import generate_control_bulletin_pdf
 from app.helpers.pdf.mission_details import generate_mission_details_pdf
 from app.helpers.tachograph import (
@@ -67,6 +72,7 @@ from app.models.controller_control import (
     CUSTOM_CHECK_TYPE,
 )
 from app.models.controller_user import ControllerUser
+from app.models.organizational_unit_contact import OrganizationalUnitContact
 from app.models.queries import add_mission_relations, query_controls
 from app.services.natinf_search import search_natinf
 
@@ -509,6 +515,41 @@ class ControllerChangeGrecoId(graphene.Mutation):
         return current_user
 
 
+class ControllerSelectOrganizationalUnitContact(graphene.Mutation):
+    class Arguments:
+        organizational_unit_contact_id = graphene.Int(required=True)
+
+    Output = ControllerUserOutput
+
+    @classmethod
+    @with_authorization_policy(controller_only)
+    def mutate(cls, _, info, organizational_unit_contact_id):
+        with atomic_transaction(commit_at_end=True):
+            contact = OrganizationalUnitContact.query.get(
+                organizational_unit_contact_id
+            )
+            if not contact:
+                raise InvalidParamsError(
+                    "Unknown organizational unit contact id"
+                )
+
+            existing_claimant = ControllerUser.query.filter(
+                ControllerUser.organizational_unit_contact_id
+                == organizational_unit_contact_id
+            ).first()
+            if (
+                existing_claimant is not None
+                and existing_claimant.organizational_unit
+                != current_user.organizational_unit
+            ):
+                raise OrganizationalUnitContactAlreadyClaimedError()
+
+            current_user.organizational_unit_contact_id = (
+                organizational_unit_contact_id
+            )
+        return current_user
+
+
 class NatinfResult(graphene.ObjectType):
     """NATINF search result"""
 
@@ -516,6 +557,21 @@ class NatinfResult(graphene.ObjectType):
     label = graphene.String(required=True)
     description = graphene.String()
     articles = graphene.String()
+
+
+class OrganizationalUnitContactCandidate(graphene.ObjectType):
+    """A candidate organizational unit contact for manual resolution"""
+
+    id = graphene.Int(required=True)
+    organizational_unit = graphene.String(required=True)
+    address = graphene.String()
+    phone_number = graphene.String()
+    email = graphene.String()
+    score = graphene.Float(
+        required=True,
+        description="Similarity score (0-1) against the controller's raw"
+        " organizational_unit claim",
+    )
 
 
 class Query(graphene.ObjectType):
@@ -535,6 +591,12 @@ class Query(graphene.ObjectType):
         NatinfResult,
         query=graphene.String(required=True),
         description="Recherche de codes NATINF depuis natinfo.app",
+    )
+
+    organizational_unit_contact_candidates = graphene.List(
+        OrganizationalUnitContactCandidate,
+        description="Organismes non encore rattachés à un contrôleur,"
+        " triés par pertinence",
     )
 
     @with_authorization_policy(controller_only)
@@ -562,6 +624,24 @@ class Query(graphene.ObjectType):
         """Search for NATINF codes - only accessible by controllers"""
         results = search_natinf(query)
         return [NatinfResult(**result) for result in results]
+
+    @with_authorization_policy(controller_only)
+    def resolve_organizational_unit_contact_candidates(self, info):
+        candidates = get_unclaimed_organizational_unit_contacts()
+        scored = rank_organizational_unit_contact_candidates(
+            current_user.organizational_unit, candidates
+        )
+        return [
+            OrganizationalUnitContactCandidate(
+                id=contact.id,
+                organizational_unit=contact.organizational_unit,
+                address=contact.address,
+                phone_number=contact.phone_number,
+                email=contact.email,
+                score=round(score, 4),
+            )
+            for contact, score in scored
+        ]
 
 
 class MissionControlExportSchema(Schema):

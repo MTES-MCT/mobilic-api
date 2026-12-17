@@ -39,12 +39,21 @@ class ControllerUserOutput(BaseSQLAlchemyObjectType):
         required=True,
         description="Contrôleur rattaché au CTT (transport routier)",
     )
+    is_central_administration = graphene.Field(
+        graphene.Boolean,
+        required=True,
+        description="Contrôleur rattaché à une administration centrale "
+        "(pas d'organisme de rattachement à sélectionner)",
+    )
 
     def resolve_is_ministry_of_interior(self, info):
         return self.is_ministry_of_interior
 
     def resolve_is_ctt(self, info):
         return self.is_ctt
+
+    def resolve_is_central_administration(self, info):
+        return self.is_central_administration
 
     controls = graphene.Field(
         graphene.List(ControllerControlOutput),
@@ -80,3 +89,32 @@ class ControllerUserOutput(BaseSQLAlchemyObjectType):
             controls_type=controls_type,
             limit=limit,
         ).all()
+
+    organizational_address = graphene.Field(
+        graphene.String,
+        required=False,
+        description="Adresse de l'organisation à laquelle est rattaché le contrôleur",
+    )
+
+    organizational_phone = graphene.Field(
+        graphene.String,
+        required=False,
+        description="Numéro de téléphone de l'organisation à laquelle est rattaché le contrôleur",
+    )
+
+    def resolve_organizational_address(self, info):
+        contact = self.organizational_unit_contact
+        return contact.address if contact else None
+
+    def resolve_organizational_phone(self, info):
+        contact = self.organizational_unit_contact
+        return contact.phone_number if contact else None
+
+    organizational_unit_contact_id = graphene.Field(
+        graphene.Int,
+        required=False,
+        description="Identifiant de l'organisme rattaché (null tant que non résolu)",
+    )
+
+    def resolve_organizational_unit_contact_id(self, info):
+        return self.organizational_unit_contact_id

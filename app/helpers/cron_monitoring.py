@@ -119,6 +119,11 @@ CRON_MONITORS = {
         "max_runtime": 15,
         "checkin_margin": 30,
     },
+    "check_organisation_postal_address": {
+        "schedule": {"type": "crontab", "value": "0 3 2 1 *"},
+        "max_runtime": 30,
+        "checkin_margin": 30,
+    },
 }
 
 _DEFAULT_TIMEZONE = "Etc/UTC"

@@ -449,6 +449,7 @@ class ApiRequests:
           firstName
           lastName
           email
+          organizationalUnitContactId
           controls(fromDate: $fromDate) {
             id
             controlType
@@ -460,6 +461,28 @@ class ApiRequests:
             companyName
             vehicleRegistrationNumber
           }
+        }
+      }
+    """
+
+    organizational_unit_contact_candidates = """
+      query organizationalUnitContactCandidates {
+        organizationalUnitContactCandidates {
+          id
+          organizationalUnit
+          address
+          phoneNumber
+          email
+          score
+        }
+      }
+    """
+
+    controller_select_organizational_unit_contact = """
+      mutation controllerSelectOrganizationalUnitContact($organizationalUnitContactId: Int!) {
+        controllerSelectOrganizationalUnitContact(organizationalUnitContactId: $organizationalUnitContactId) {
+          id
+          organizationalUnitContactId
         }
       }
     """
