@@ -638,6 +638,11 @@ def apply_activity_k_anonymity_command(k):
 @app.cli.command("update_ceased_activity_status", with_appcontext=True)
 @cron_monitor("update_ceased_activity_status")
 def update_ceased_activity_status():
+    if MOBILIC_ENV != "prod":
+        click.echo(
+            f"Skipped: SIREN API quota is shared with prod ({MOBILIC_ENV})"
+        )
+        return
     job_update_ceased_activity_status()
 
 
