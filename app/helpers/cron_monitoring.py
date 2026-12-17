@@ -16,6 +16,7 @@ import functools
 from sentry_sdk.crons import monitor
 
 from app.helpers.tchap import send_tchap_message
+from config import MOBILIC_ENV
 
 _EVERY_HOUR = "0 * * * *"
 _DAILY_AT_0330 = "30 3 * * *"
@@ -131,7 +132,7 @@ def cron_monitor(command_name):
     )
 
     def decorator(func):
-        monitored = sentry_decorator(func)
+        monitored = func if MOBILIC_ENV == "review" else sentry_decorator(func)
 
         @functools.wraps(func)
         def wrapped(*args, **kwargs):
