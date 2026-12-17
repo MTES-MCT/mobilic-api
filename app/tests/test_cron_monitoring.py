@@ -68,3 +68,18 @@ class TestCronMonitoring(unittest.TestCase):
         ) as send_tchap:
             self.assertEqual(ok_cron(), 42)
         send_tchap.assert_not_called()
+
+    def test_review_apps_send_no_sentry_check_in(self):
+        with (
+            mock.patch("app.helpers.cron_monitoring.MOBILIC_ENV", "review"),
+            mock.patch(
+                "app.helpers.cron_monitoring.monitor"
+            ) as sentry_monitor,
+        ):
+
+            @cron_monitor("send_daily_emails")
+            def ok_cron():
+                return 42
+
+            self.assertEqual(ok_cron(), 42)
+        sentry_monitor.return_value.assert_not_called()
