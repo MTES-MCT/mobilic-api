@@ -263,3 +263,9 @@ class TestHealthEndpoint(BaseTest):
             response = self._get("None")
             self.assertEqual(response.status_code, 401)
         mock_queues.assert_not_called()
+
+    def test_responses_are_never_cached(self, mock_redis, mock_queues):
+        mock_queues.return_value = {"celery", "exports"}
+        for token in ("s3cret", None):
+            response = self._get(token)
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
