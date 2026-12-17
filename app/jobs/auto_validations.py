@@ -13,7 +13,7 @@ from app.helpers.errors import (
     MissionAlreadyAutoValidatedError,
 )
 
-ADMIN_THRESHOLD_DAYS = 2
+ADMIN_THRESHOLD_DAYS = 7
 EMPLOYEE_THRESHOLD_DAYS = 1
 AUTO_VALIDATION_BATCH_SIZE = 400
 
