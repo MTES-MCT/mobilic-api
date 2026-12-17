@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "d8d3b58815de8638e4d5562d727b9687fa7750c2048b68bcbfda8d1f8873d3bf"
+            "sha256": "51f5c079afc2340f4b5e4f3d139f0f41168972d060b8271b5f2be266d80a96c4"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -2415,13 +2415,6 @@
             "index": "pypi",
             "markers": "python_version >= '2.7' and python_version != '3.0' and python_version != '3.1' and python_version != '3.2'",
             "version": "==1.17.0"
-        },
-        "slacker": {
-            "hashes": [
-                "sha256:1ae7c597025c114e202b5c880345f150f795665bfc638010cac614ede4ed5108"
-            ],
-            "index": "pypi",
-            "version": "==0.14.0"
         },
         "sqlalchemy": {
             "hashes": [
