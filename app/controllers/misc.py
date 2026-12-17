@@ -5,7 +5,7 @@ import json
 import logging
 
 import redis as redis_module
-from flask import g, jsonify, request
+from flask import g, jsonify, make_response, request
 from sqlalchemy import text
 
 from app import app, db
@@ -101,6 +101,12 @@ def _consumed_queues(celery):
 
 @app.route("/health", methods=["GET"])
 def health():
+    response = make_response(_health())
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def _health():
     expected = app.config["HEALTHCHECK_TOKEN"]
     token = request.headers.get("X-Health-Token", "")
     if not expected or not hmac.compare_digest(
