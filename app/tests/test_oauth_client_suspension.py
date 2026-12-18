@@ -191,7 +191,8 @@ class TestSuspendOAuthClientCommands(BaseTest):
                 str(self.client_b.id),
             ]
         )
-        self.assertIn(f"Client {unknown_id} not found.", result.output)
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn(f"Unknown client ids: [{unknown_id}]", result.output)
         self.assertTrue(self._refresh(self.client_a).is_suspended)
         self.assertTrue(self._refresh(self.client_b).is_suspended)
 
@@ -244,6 +245,7 @@ class TestSuspendOAuthClientCommands(BaseTest):
                 str(self.client_b.id),
             ]
         )
-        self.assertIn(f"Client {unknown_id} not found.", result.output)
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn(f"Unknown client ids: [{unknown_id}]", result.output)
         self.assertFalse(self._refresh(self.client_a).is_suspended)
         self.assertFalse(self._refresh(self.client_b).is_suspended)

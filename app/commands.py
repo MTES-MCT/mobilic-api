@@ -506,21 +506,31 @@ def suspend_oauth_client(client_ids):
     from datetime import datetime
     from app.helpers.oauth.models import OAuth2Client
 
-    for client_id in client_ids:
-        client = OAuth2Client.query.get(client_id)
-        if not client:
-            click.echo(f"Client {client_id} not found.")
-            continue
+    clients_by_id = {
+        client.id: client
+        for client in OAuth2Client.query.filter(
+            OAuth2Client.id.in_(client_ids)
+        ).all()
+    }
+    missing = sorted(set(client_ids) - clients_by_id.keys())
+    for client_id in missing:
+        click.echo(f"Client {client_id} not found.")
+
+    now = datetime.now()
+    for client in clients_by_id.values():
         if client.is_suspended:
             click.echo(
-                f"Client '{client.name}' ({client_id}) is already suspended."
+                f"Client '{client.name}' ({client.id}) is already suspended."
             )
             continue
-        client.suspended_at = datetime.now()
-        db.session.commit()
+        client.suspended_at = now
         click.echo(
-            f"Client '{client.name}' ({client_id}) suspended at {client.suspended_at}."
+            f"Client '{client.name}' ({client.id}) suspended at {client.suspended_at}."
         )
+    db.session.commit()
+
+    if missing:
+        raise click.ClickException(f"Unknown client ids: {missing}.")
 
 
 @app.cli.command("unsuspend_oauth_client", with_appcontext=True)
@@ -529,19 +539,28 @@ def unsuspend_oauth_client(client_ids):
     """Restore API access for one or more previously suspended OAuth clients."""
     from app.helpers.oauth.models import OAuth2Client
 
-    for client_id in client_ids:
-        client = OAuth2Client.query.get(client_id)
-        if not client:
-            click.echo(f"Client {client_id} not found.")
-            continue
+    clients_by_id = {
+        client.id: client
+        for client in OAuth2Client.query.filter(
+            OAuth2Client.id.in_(client_ids)
+        ).all()
+    }
+    missing = sorted(set(client_ids) - clients_by_id.keys())
+    for client_id in missing:
+        click.echo(f"Client {client_id} not found.")
+
+    for client in clients_by_id.values():
         if not client.is_suspended:
             click.echo(
-                f"Client '{client.name}' ({client_id}) is not suspended."
+                f"Client '{client.name}' ({client.id}) is not suspended."
             )
             continue
         client.suspended_at = None
-        db.session.commit()
-        click.echo(f"Client '{client.name}' ({client_id}) is now unsuspended.")
+        click.echo(f"Client '{client.name}' ({client.id}) is now unsuspended.")
+    db.session.commit()
+
+    if missing:
+        raise click.ClickException(f"Unknown client ids: {missing}.")
 
 
 @app.cli.command("temp_generate_xml", with_appcontext=True)
