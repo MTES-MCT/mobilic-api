@@ -27,20 +27,32 @@ fi
 # pg_dump/pg_restore must match the major version of the staging server.
 dbclient-fetcher pgsql "${REVIEW_APP_PG_CLIENT_VERSION:-14}"
 
-DUMP_FILE="/tmp/parent-db.pgsql"
+# Large tables copied empty (structure only) to speed up the copy.
+# No foreign key points to them, so the restore stays consistent.
+EMPTY_TABLES=(
+  email
+  notification
+  export
+  support_action_log
+  platform_health_check_run
+  # Anonymized archive, only read by the anonymization crons.
+  'anon_*'
+  temp_id_mapping
+  # Real browsers' push endpoints: never push to them from a review app.
+  push_subscription
+)
+EXCLUDE_TABLE_DATA=()
+for table in "${EMPTY_TABLES[@]}"; do
+  EXCLUDE_TABLE_DATA+=("--exclude-table-data=public.${table}")
+done
 
-echo "Dumping parent database..."
+echo "Copying parent database into review app database..."
+# All or nothing: --single-transaction rolls back on the first error,
+# including a truncated stream if pg_dump fails midway.
 pg_dump --format=custom --no-owner --no-privileges --no-comments \
+  "${EXCLUDE_TABLE_DATA[@]}" \
   --dbname "${PARENT_DATABASE_URL}" \
-  --file "${DUMP_FILE}"
-
-echo "Restoring into review app database..."
-# Errors on objects the addon user may not own (extensions...) are reported
-# but must not abort the deploy.
-pg_restore --clean --if-exists --no-owner --no-privileges --no-comments \
-  --dbname "${TARGET_DATABASE_URL}" \
-  "${DUMP_FILE}" || echo "pg_restore reported errors (see above), continuing"
-
-rm -f "${DUMP_FILE}"
+  | pg_restore --single-transaction --no-owner --no-privileges --no-comments \
+      --dbname "${TARGET_DATABASE_URL}"
 
 flask db upgrade
