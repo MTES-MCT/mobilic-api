@@ -124,7 +124,7 @@ class ControlsTest(ControlsTestSimple):
     def _log_drive_in_mission(
         self, mission_id, employee, start_time, end_time=None
     ):
-        make_authenticated_request(
+        response = make_authenticated_request(
             time=None,
             submitter_id=employee.id,
             query=ApiRequests.log_activity,
@@ -138,3 +138,4 @@ class ControlsTest(ControlsTestSimple):
             ),
             request_should_fail_with=None,
         )
+        assert not response.get("errors"), response["errors"]
