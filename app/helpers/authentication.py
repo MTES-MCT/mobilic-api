@@ -70,6 +70,7 @@ def verify_oauth_token_in_request():
         raise ClientSuspendedError(f"Client {client.name} is suspended")
 
     g.user = matching_token.user
+    g.client_id = matching_token.client_id
 
 
 def check_employment_token():
@@ -102,6 +103,7 @@ def check_employment_token():
         raise AuthenticationError("Company token has been revoked")
 
     g.user = matching_token.employment.user
+    g.client_id = matching_token.client_id
     g.company = matching_token.employment.company
 
 
@@ -115,6 +117,10 @@ def check_impersonate_user():
         g.user_data_max_date = existing_token.creation_day
         g.user_data_min_date = existing_token.history_start_day
         g.read_only_access = True
+
+
+def is_third_party_request():
+    return bool(g.get("client_id"))
 
 
 def check_auth():

@@ -36,7 +36,11 @@ from app.domain.validation import (
     pre_check_validate_mission_by_admin,
 )
 from app.domain.vehicle import find_or_create_vehicle
-from app.helpers.authentication import current_user, AuthenticatedMutation
+from app.helpers.authentication import (
+    current_user,
+    AuthenticatedMutation,
+    is_third_party_request,
+)
 from app.helpers.authorization import (
     with_authorization_policy,
     active,
@@ -60,7 +64,7 @@ from app.models.vehicle import VehicleOutput
 
 
 def check_past_registration_justification(value):
-    if value and value not in MOTIF_VALUES:
+    if value and value not in MOTIF_VALUES and not is_third_party_request():
         raise InvalidPastRegistrationMotifError()
 
 
