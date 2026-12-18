@@ -482,7 +482,7 @@ def _walk_activities_for_max_work_day_time(
     return amplitude, worked, night_work, start_time, breach_extra
 
 
-def check_max_work_day_time(activity_groups, regulation_check, business):
+def check_max_work_day_time(activity_groups, regulation_check, business, user):
     dict_variables = resolve_variables(regulation_check.variables, business)
     max_thresholds = {
         "max_night": dict_variables["MAXIMUM_DURATION_OF_NIGHT_WORK_IN_HOURS"],
@@ -503,8 +503,14 @@ def check_max_work_day_time(activity_groups, regulation_check, business):
     if not all_activities:
         return ComputationResult(success=True, extra=None)
 
+    double_crew_activity_ids = _activity_ids_with_double_crew(
+        all_activities, user
+    )
     long_breaks, _ = get_long_breaks(
-        all_activities, dict_variables["LONG_BREAK_DURATION_IN_HOURS"]
+        all_activities,
+        dict_variables["LONG_BREAK_DURATION_IN_HOURS"],
+        double_crew_activity_ids,
+        dict_variables.get("LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW"),
     )
     reset_activity_ids = _activity_ids_resetting_after_long_break(
         all_activities, long_breaks
@@ -721,7 +727,7 @@ DAILY_REGULATION_CHECKS = {
     ],
     RegulationCheckType.MAXIMUM_WORK_DAY_TIME: [
         lambda activity_groups, regulation_check, _, business, user: check_max_work_day_time(
-            activity_groups, regulation_check, business
+            activity_groups, regulation_check, business, user
         ),
         filter_work_days_to_current_day,
     ],
