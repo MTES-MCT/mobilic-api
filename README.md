@@ -325,6 +325,10 @@ L'organisation s'inspire indirectement du motif Modèle-Vue-Contrôleur :
 * [Documentation technique de l'API](https://mobilic.beta.gouv.fr/developers)
 * [Conditions d'interfaçage](https://developers.mobilic.beta.gouv.fr/conditions-dinterfacage)
 
+## Sécurité
+
+Si vous détectez un problème de sécurité, merci de ne pas ouvrir d'issue publique et de nous contacter à [admin@mobilic.beta.gouv.fr](mailto:admin@mobilic.beta.gouv.fr). Voir [SECURITY.md](./SECURITY.md) pour plus de détails.
+
 ## Licence
 
 [Licence MIT](./LICENSE.txt)
