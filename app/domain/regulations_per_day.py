@@ -216,6 +216,9 @@ def check_min_daily_rest(
 
             if len(activities_not_covered_by_long_break) > 0:
                 success = False
+                extra["min_daily_break_in_hours"] = (
+                    long_break.required_rest_hours
+                )
                 extra["breach_period_start"] = (
                     activities_not_covered_by_long_break[
                         0
