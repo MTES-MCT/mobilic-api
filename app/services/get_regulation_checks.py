@@ -103,6 +103,23 @@ def get_regulation_checks():
             regulation_rule="dailyRest",
             variables=dict(
                 LONG_BREAK_DURATION_IN_HOURS=10,
+                # Reduced rest requirement (-> 18h amplitude instead of 14h)
+                # granted on activities done in double crew, for the
+                # businesses where this exception applies. None/absent means
+                # the business keeps the flat 10h requirement in all cases.
+                LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW={
+                    str(TransportType.TRM.name): None,
+                    str(TransportType.DEM.name): 6,
+                    str(TransportType.TRV.name): {
+                        BusinessType.FREQUENT.name: 6,
+                        BusinessType.INFREQUENT.name: 6,
+                        BusinessType.TAXI_GENERAL.name: 6,
+                        BusinessType.TAXI_REGULATED.name: 6,
+                        BusinessType.VTC.name: 6,
+                        BusinessType.LOTI.name: 6,
+                        DEFAULT_KEY: None,
+                    },
+                },
                 DESCRIPTION="La durée du repos quotidien est d'au moins 10h toutes les 24h (article R. 3312-53, 2° du Code des transports).",
             ),
             unit=UnitType.DAY,
