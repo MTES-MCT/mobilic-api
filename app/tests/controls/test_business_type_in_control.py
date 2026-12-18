@@ -39,7 +39,7 @@ class TestBusinessTypeInControl(ControlsTest):
         control = ControllerControl.get_or_create_mobilic_control(
             controller_id=self.controller_user_1.id,
             user_id=self.employee_1.id,
-            qr_code_generation_time=get_time(how_many_days_ago=1, hour=11),
+            qr_code_generation_time=get_time(how_many_days_ago=2, hour=11),
         )
 
         # No business_id is stored in the control bulletin
@@ -54,8 +54,8 @@ class TestBusinessTypeInControl(ControlsTest):
         # An employee has a current mission for SHORT_DISTANCE
         self._convert_employee_to_trm_short_distance()
         mission_id = self.create_mission()
-        start_time = get_time(how_many_days_ago=1, hour=10)
-        end_time = get_time(how_many_days_ago=1, hour=11)
+        start_time = get_time(how_many_days_ago=2, hour=10)
+        end_time = get_time(how_many_days_ago=2, hour=11)
         self._log_drive_in_mission(
             mission_id, self.employee_1, start_time, end_time
         )
@@ -63,7 +63,7 @@ class TestBusinessTypeInControl(ControlsTest):
         control = ControllerControl.get_or_create_mobilic_control(
             controller_id=self.controller_user_1.id,
             user_id=self.employee_1.id,
-            qr_code_generation_time=get_time(how_many_days_ago=1, hour=11),
+            qr_code_generation_time=get_time(how_many_days_ago=2, hour=11),
         )
         self.assertIsNotNone(control.control_bulletin.get("business_id"))
 
