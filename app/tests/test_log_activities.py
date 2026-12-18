@@ -1,7 +1,10 @@
 from datetime import datetime, timedelta
 
+from freezegun import freeze_time
+
 from app.domain.log_activities import past_registration_requires_motif
 from app.helpers.errors import OverlappingMissionsError
+from app.helpers.time import to_timestamp
 from app.models import Mission, ActivityVersion
 from app.models.activity import (
     ActivityType,
@@ -9,7 +12,7 @@ from app.models.activity import (
 )
 from app.seed import UserFactory, CompanyFactory
 from app.seed.helpers import get_time
-from app.tests import BaseTest
+from app.tests import BaseTest, test_post_graphql
 from app.tests.helpers import (
     DBEntryUpdate,
     ForeignKey,
@@ -485,6 +488,26 @@ class TestPastRegistrationMotif(BaseTest):
             context={"comment": "not_a_motif"},
         )
         self._assert_error_code(response, "INVALID_PAST_REGISTRATION_MOTIF")
+
+    def test_client_id_header_alone_does_not_bypass_motif(self):
+        now = datetime(2020, 2, 7, 10)
+        mission_id = self._create_mission(now)
+        with freeze_time(now):
+            response = test_post_graphql(
+                query=ApiRequests.log_activity,
+                mock_authentication_with_user=self.worker,
+                variables={
+                    "startTime": to_timestamp(datetime(2020, 2, 7, 9)),
+                    "missionId": mission_id,
+                    "type": ActivityType.WORK,
+                    "switch": True,
+                    "context": {"comment": "not_a_motif"},
+                },
+                headers={"X-CLIENT-ID": "1"},
+            )
+        self._assert_error_code(
+            response.json, "INVALID_PAST_REGISTRATION_MOTIF"
+        )
 
     def test_no_motif_required_beyond_24h(self):
         now = datetime(2020, 2, 7, 10)
