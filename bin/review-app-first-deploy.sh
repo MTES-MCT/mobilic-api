@@ -18,6 +18,12 @@ if [[ "${PARENT_DATABASE_URL}" = "${TARGET_DATABASE_URL}" ]]; then
   exit 1
 fi
 
+# flask db upgrade reads DATABASE_URL: it must target the review app database.
+if [[ "${DATABASE_URL:-}" != "${TARGET_DATABASE_URL}" ]]; then
+  echo "DATABASE_URL does not point to the review app database, aborting" >&2
+  exit 1
+fi
+
 # pg_dump/pg_restore must match the major version of the staging server.
 dbclient-fetcher pgsql "${REVIEW_APP_PG_CLIENT_VERSION:-14}"
 
