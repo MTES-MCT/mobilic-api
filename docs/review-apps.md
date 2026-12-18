@@ -47,7 +47,9 @@ Le script cherche la PR sibling dans l'autre repo par **nom de branche exact**. 
 
 ## Configuration de la review app
 
-- **Données** : au premier déploiement, `bin/review-app-first-deploy.sh` copie la DB de staging (`pg_dump` / `pg_restore`) dans l'addon PostgreSQL propre à la review app, puis applique les migrations de la PR (`flask db upgrade`). La review app travaille sur sa copie : la DB de staging n'est jamais modifiée. Prérequis : la variable `PARENT_DATABASE_URL` doit être définie sur `mobilic-api-staging` (valeur : l'URL de sa DB), Scalingo la recopie dans les review apps.
+- **Données** : au premier déploiement, `bin/review-app-first-deploy.sh` copie la DB de staging (`pg_dump` / `pg_restore`) dans l'addon PostgreSQL propre à la review app, puis applique les migrations de la PR (`flask db upgrade`). La copie est tout ou rien : à la moindre erreur, rien n'est restauré et le déploiement échoue. Pour gagner du temps, certaines tables sont copiées vides (structure seule, liste `EMPTY_TABLES` du script) : emails, notifications, exports, logs, archive anonymisée (`anon_*`) et abonnements push.
+  - **Prérequis** : la variable `PARENT_DATABASE_URL` doit être définie sur `mobilic-api-staging`, avec l'URL de sa DB pour un **utilisateur PostgreSQL en lecture seule**. Scalingo la recopie dans les review apps : ce compte garantit qu'aucune review app ne peut modifier la DB de staging.
+  - **Garde-fous** : le script s'arrête si `PARENT_DATABASE_URL` est absente, si elle désigne la DB de la review app, ou si `DATABASE_URL` ne pointe pas sur la DB de la review app (les migrations partiraient ailleurs).
 - **Emails et Brevo désactivés par défaut** (`DISABLE_EMAIL=1`, `BREVO_API_KEY=""`, `MAILJET_API_KEY=""`). Pour tester un envoi de mail ou la sync Brevo, écraser à chaud via `scalingo --app <review-app> env-set DISABLE_EMAIL=0 BREVO_API_KEY=xxx` (ou depuis le dashboard). Les variables sont lues au runtime, Scalingo redéploie automatiquement.
 
 ## Limitations connues

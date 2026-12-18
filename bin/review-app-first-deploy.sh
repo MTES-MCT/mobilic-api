@@ -1,9 +1,5 @@
 #!/usr/bin/env bash
-# First deploy of a Scalingo review app: copy the parent (staging) database
-# into the review app's own PostgreSQL addon, then apply the PR migrations.
-#
-# PARENT_DATABASE_URL must be set on the parent app (mobilic-api-staging) to
-# its database URL: Scalingo copies the parent's env vars into review apps.
+# First deploy of a Scalingo review app: see docs/review-apps.md.
 set -euo pipefail
 
 if [[ -z "${PARENT_DATABASE_URL:-}" ]]; then
