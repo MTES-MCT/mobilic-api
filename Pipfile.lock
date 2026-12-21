@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "479126314c69d51485ba823606c22a8dc0e9d3641c88fa68accdf1b32933216e"
+            "sha256": "fd157de50a2d204b9e303224bcda19e23eec7084f95c41d8a27d9048aaea35a4"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -1485,12 +1485,12 @@
         },
         "mako": {
             "hashes": [
-                "sha256:7227a060ee3af55a493af61d73d6beef13044b81dba9586736c13945f09464ce",
-                "sha256:e70a2a4308952b33a21208bfd6725da79fae5a8c224578f8cfdeb60e5ace03df"
+                "sha256:723296007c870bfd6b3f0c3230dba7198096e5269297ebf5e4eff9e7ffa39d4f",
+                "sha256:cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a"
             ],
             "index": "pypi",
             "markers": "python_version >= '3.10'",
-            "version": "==1.4.2"
+            "version": "==1.4.3"
         },
         "markupsafe": {
             "hashes": [
@@ -1556,7 +1556,6 @@
                 "sha256:ffee1f21e5ef0d712f9033568f8344d5da8cc2869dbd08d87c84656e6a2d2f68"
             ],
             "index": "pypi",
-            "markers": "python_version >= '3.7'",
             "version": "==2.1.5"
         },
         "marshmallow": {
