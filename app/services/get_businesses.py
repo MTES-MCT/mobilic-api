@@ -57,4 +57,14 @@ def get_businesses():
             transport_type=TransportType.TRV,
             business_type=BusinessType.LOTI,
         ),
+        BusinessData(
+            id=10,
+            transport_type=TransportType.DEM,
+            business_type=BusinessType.LONG_DISTANCE,
+        ),
+        BusinessData(
+            id=11,
+            transport_type=TransportType.DEM,
+            business_type=BusinessType.SHORT_DISTANCE,
+        ),
     ]

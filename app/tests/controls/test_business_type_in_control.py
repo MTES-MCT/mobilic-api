@@ -2,7 +2,7 @@ from datetime import datetime
 
 from app import db
 from app.models import Business
-from app.models.business import BusinessType
+from app.models.business import BusinessType, TransportType
 from app.models.controller_control import ControllerControl
 from app.seed import CompanyFactory, EmploymentFactory
 from app.seed.helpers import get_time
@@ -101,10 +101,12 @@ class TestBusinessTypeInControl(ControlsTest):
             has_admin_rights=False,
         )
         trm_short_distance_business = Business.query.filter(
-            Business.business_type == BusinessType.SHORT_DISTANCE.value
+            Business.transport_type == TransportType.TRM.value,
+            Business.business_type == BusinessType.SHORT_DISTANCE.value,
         ).one_or_none()
         trm_long_distance_business = Business.query.filter(
-            Business.business_type == BusinessType.LONG_DISTANCE.value
+            Business.transport_type == TransportType.TRM.value,
+            Business.business_type == BusinessType.LONG_DISTANCE.value,
         ).one_or_none()
         vtc_business = Business.query.filter(
             Business.business_type == BusinessType.VTC.value
