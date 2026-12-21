@@ -1,6 +1,6 @@
 # Scalingo Review Apps
 
-Une review app éphémère est déployée à la demande sur Scalingo pour une PR ouverte, côté back-end **et** côté front-end, avec crosslink automatique des URLs.
+Une review app éphémère est déployée à la demande sur Scalingo pour une PR ouverte, en lançant un script depuis sa machine, côté back-end **et** côté front-end, avec crosslink automatique des URLs.
 
 ## Prérequis
 
@@ -10,16 +10,11 @@ Rien à faire : les deux apps parents `mobilic-staging` et `mobilic-api-staging`
 
 Le déploiement continu de `master` vers staging passe par CircleCI (voir `.circleci/config.yml`), indépendant de l'intégration Scalingo — donc pas impacté.
 
-### Côté GitHub (une fois)
-
-- Ajouter le secret `SCALINGO_API_TOKEN` dans les secrets de chaque repo (`Settings > Secrets and variables > Actions`). Recommandé : générer ce token depuis un **compte de service Scalingo dédié**, ajouté comme `Collaborator` (pas `Owner`) sur les 2 apps parents uniquement. Scalingo ne propose pas de scoping au niveau du token : c'est le compte qui borne les droits.
-- Créer le label `needs-review-app` dans les 2 repos.
-
-### Pour un usage local du script
+### Sur sa machine
 
 - [`gh`](https://cli.github.com/) installée et authentifiée (`gh auth login` ou `GH_TOKEN`).
-- [`scalingo`](https://cli.scalingo.com/) installée et authentifiée (`scalingo login --api-token ...`).
-- Le repo `mobilic` (front-end) checkouté sur la branche à tester : le script vit dans `.scripts/review-app.sh` côté front-end.
+- [`scalingo`](https://cli.scalingo.com/) installée et authentifiée (`scalingo login`), avec un compte ayant accès aux 2 apps parents.
+- Le repo `mobilic` (front-end) checkouté : le script vit dans `.scripts/review-app.sh` côté front-end, y compris pour une PR back-end.
 
 ### Pour une PR liée (recommandé)
 
@@ -27,13 +22,25 @@ Le déploiement continu de `master` vers staging passe par CircleCI (voir `.circ
 
 ## Déclenchement
 
-**Opt-in via label GitHub** : ajouter le label `needs-review-app` sur une PR (mobilic ou mobilic-api) déclenche le workflow `.github/workflows/scalingo-review-app.yml`.
+Le script se lance depuis la racine du repo `mobilic` (front-end). La PR doit déjà être ouverte.
 
-Alternatives :
-- **Manuel via UI GitHub** : `Actions > Scalingo review app > Run workflow` (input : numéro de PR).
-- **Local** : `bash .scripts/review-app.sh` (repo front, `gh` + `scalingo` CLIs authentifiés).
+**PR front-end** (avec ou sans PR back-end liée), depuis la branche de la PR :
 
-Cleanup : Scalingo détruit la review app à la fermeture / merge de la PR (natif). Le workflow n'a rien à faire.
+```sh
+bash .scripts/review-app.sh
+```
+
+La PR et la branche sont détectées automatiquement. Pour les préciser : `bash .scripts/review-app.sh <numéro PR front> <branche>`.
+
+**PR back-end seule**, en précisant le numéro de PR et la branche :
+
+```sh
+TRIGGER_SIDE=back bash .scripts/review-app.sh <numéro PR back> <branche>
+```
+
+Le script ajoute les URLs des review apps en tête de la description de la PR. Il est idempotent : on peut le relancer sans risque, par exemple si la PR de l'autre repo est ouverte après coup. Les URLs déjà présentes dans la description ne sont alors pas mises à jour : supprimer le bloc (y compris le commentaire `<!-- review-app-link -->`) avant de relancer pour le régénérer.
+
+Cleanup : Scalingo détruit la review app à la fermeture / merge de la PR (natif), il n'y a rien à lancer.
 
 ## Cas back-only ou front-only
 
