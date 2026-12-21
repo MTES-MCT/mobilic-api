@@ -13,6 +13,7 @@ from app.helpers.errors import (
     MissingPastRegistrationMotifError,
     InvalidPastRegistrationMotifError,
 )
+from app.helpers.authentication import is_third_party_request
 from app.helpers.impersonate_listener import sanitize_support_context
 from app.models.activity import Activity, ActivityType
 from app.models import Mission, ActivityVersion
@@ -40,6 +41,8 @@ def check_past_registration_motif(
     context,
 ):
     if not submitter or not user or submitter.id != user.id:
+        return
+    if is_third_party_request():
         return
     if mission is not None and mission.past_registration_justification:
         return

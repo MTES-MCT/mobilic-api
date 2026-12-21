@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from argon2 import PasswordHasher
 from freezegun import freeze_time
@@ -676,6 +676,60 @@ class TestApiEmployeeQueries(BaseTest):
             self.fail(
                 f"Cancel activity returned an error: {cancel_activity_response.json}"
             )
+
+    def test_create_mission_with_free_past_registration_justification_success(
+        self,
+    ):
+        create_mission_response = test_post_graphql(
+            query=ApiRequests.create_mission,
+            variables={
+                "companyId": self.company_id,
+                "pastRegistrationJustification": "Saisie depuis le logiciel",
+            },
+            headers={
+                "X-CLIENT-ID": self.client_id,
+                "X-EMPLOYMENT-TOKEN": self.access_token,
+            },
+        )
+        self.assertEqual(create_mission_response.status_code, 200)
+        if "errors" in create_mission_response.json:
+            self.fail(
+                f"Create mission returned an error: {create_mission_response.json}"
+            )
+        self.assertIsNotNone(
+            create_mission_response.json["data"]["activities"][
+                "createMission"
+            ]["id"]
+        )
+
+    def test_log_past_activity_with_free_comment_success(self):
+        mission_id = _create_mission_success(self)
+
+        log_activity_response = test_post_graphql(
+            query=ApiRequests.log_activity,
+            variables={
+                "startTime": to_timestamp(datetime.now() - timedelta(hours=1)),
+                "missionId": mission_id,
+                "type": ActivityType.WORK,
+                "userId": self.user_id,
+                "switch": True,
+                "context": {"comment": "Saisie depuis le logiciel"},
+            },
+            headers={
+                "X-CLIENT-ID": self.client_id,
+                "X-EMPLOYMENT-TOKEN": self.access_token,
+            },
+        )
+        self.assertEqual(log_activity_response.status_code, 200)
+        if "errors" in log_activity_response.json:
+            self.fail(
+                f"Log past activity returned an error: {log_activity_response.json}"
+            )
+        self.assertIsNotNone(
+            log_activity_response.json["data"]["activities"]["logActivity"][
+                "id"
+            ]
+        )
 
     def test_edit_activity_success(self):
         mission_id = _create_mission_success(self)
