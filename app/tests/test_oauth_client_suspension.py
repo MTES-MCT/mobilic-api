@@ -147,3 +147,105 @@ class TestOAuthClientSuspensionViaOAuthToken(BaseTest):
             headers={"Authorization": f"Bearer {self.token_string}"},
         ):
             verify_oauth_token_in_request()
+
+
+class TestSuspendOAuthClientCommands(BaseTest):
+    def setUp(self):
+        super().setUp()
+        self.client_a = OAuth2Client.create_client(
+            name="client_a", redirect_uris="http://localhost:3000"
+        )
+        self.client_b = OAuth2Client.create_client(
+            name="client_b", redirect_uris="http://localhost:3000"
+        )
+
+    def _refresh(self, client):
+        return OAuth2Client.query.get(client.id)
+
+    def test_suspend_oauth_client_with_single_id(self):
+        result = app.test_cli_runner().invoke(
+            args=["suspend_oauth_client", str(self.client_a.id)]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(self._refresh(self.client_a).is_suspended)
+
+    def test_suspend_oauth_client_with_multiple_ids(self):
+        result = app.test_cli_runner().invoke(
+            args=[
+                "suspend_oauth_client",
+                str(self.client_a.id),
+                str(self.client_b.id),
+            ]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(self._refresh(self.client_a).is_suspended)
+        self.assertTrue(self._refresh(self.client_b).is_suspended)
+
+    def test_suspend_oauth_client_with_unknown_id_in_the_middle(self):
+        unknown_id = 999999999
+        result = app.test_cli_runner().invoke(
+            args=[
+                "suspend_oauth_client",
+                str(self.client_a.id),
+                str(unknown_id),
+                str(self.client_b.id),
+            ]
+        )
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn(f"Unknown client ids: [{unknown_id}]", result.output)
+        self.assertTrue(self._refresh(self.client_a).is_suspended)
+        self.assertTrue(self._refresh(self.client_b).is_suspended)
+
+    def test_unsuspend_oauth_client_with_single_id(self):
+        app.test_cli_runner().invoke(
+            args=["suspend_oauth_client", str(self.client_a.id)]
+        )
+
+        result = app.test_cli_runner().invoke(
+            args=["unsuspend_oauth_client", str(self.client_a.id)]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertFalse(self._refresh(self.client_a).is_suspended)
+
+    def test_unsuspend_oauth_client_with_multiple_ids(self):
+        app.test_cli_runner().invoke(
+            args=[
+                "suspend_oauth_client",
+                str(self.client_a.id),
+                str(self.client_b.id),
+            ]
+        )
+
+        result = app.test_cli_runner().invoke(
+            args=[
+                "unsuspend_oauth_client",
+                str(self.client_a.id),
+                str(self.client_b.id),
+            ]
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertFalse(self._refresh(self.client_a).is_suspended)
+        self.assertFalse(self._refresh(self.client_b).is_suspended)
+
+    def test_unsuspend_oauth_client_with_unknown_id_in_the_middle(self):
+        app.test_cli_runner().invoke(
+            args=[
+                "suspend_oauth_client",
+                str(self.client_a.id),
+                str(self.client_b.id),
+            ]
+        )
+
+        unknown_id = 999999999
+        result = app.test_cli_runner().invoke(
+            args=[
+                "unsuspend_oauth_client",
+                str(self.client_a.id),
+                str(unknown_id),
+                str(self.client_b.id),
+            ]
+        )
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn(f"Unknown client ids: [{unknown_id}]", result.output)
+        self.assertFalse(self._refresh(self.client_a).is_suspended)
+        self.assertFalse(self._refresh(self.client_b).is_suspended)
