@@ -80,7 +80,7 @@ class TestMinDailyRestDoubleCrew(RegulationsTest):
             is not None
         )
 
-    def test_full_day_double_crew_eligible_business_18h_passes(self):
+    def test_full_day_double_crew_dem_18h_passes(self):
         self.convert_employee_to_dem_long_distance()
         how_many_days_ago = 3
 
@@ -111,13 +111,160 @@ class TestMinDailyRestDoubleCrew(RegulationsTest):
         self.assertFalse(self._has_minimum_daily_rest_alert())
 
     def test_full_day_double_crew_loti_18h_passes(self):
-        # LOTI (and T3P) resolve through the nested TRV business_type branch
-        # of resolve_variables, unlike DEM's flat value above - exercises
-        # that separate resolution path explicitly.
         self.convert_employee_to_loti()
         how_many_days_ago = 3
 
         mission = self._create_mission("Full day double crew, LOTI")
+        self._log_activity(
+            self.employee,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        self._log_activity(
+            self.co_driver,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        next_mission = self._create_mission("Next day start, after 6h rest")
+        self._log_activity(
+            self.employee,
+            next_mission,
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=10),
+        )
+
+        self._validate_for_employee(mission)
+        self._validate_for_employee(next_mission)
+
+        self.assertFalse(self._has_minimum_daily_rest_alert())
+
+    def test_full_day_double_crew_trv_frequent_18h_passes(self):
+        self.convert_employee_to_trv()
+        how_many_days_ago = 3
+
+        mission = self._create_mission("Full day double crew, TRV frequent")
+        self._log_activity(
+            self.employee,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        self._log_activity(
+            self.co_driver,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        next_mission = self._create_mission("Next day start, after 6h rest")
+        self._log_activity(
+            self.employee,
+            next_mission,
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=10),
+        )
+
+        self._validate_for_employee(mission)
+        self._validate_for_employee(next_mission)
+
+        self.assertFalse(self._has_minimum_daily_rest_alert())
+
+    def test_full_day_double_crew_trv_infrequent_18h_passes(self):
+        self.convert_employee_to_trv_infrequent()
+        how_many_days_ago = 3
+
+        mission = self._create_mission("Full day double crew, TRV infrequent")
+        self._log_activity(
+            self.employee,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        self._log_activity(
+            self.co_driver,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        next_mission = self._create_mission("Next day start, after 6h rest")
+        self._log_activity(
+            self.employee,
+            next_mission,
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=10),
+        )
+
+        self._validate_for_employee(mission)
+        self._validate_for_employee(next_mission)
+
+        self.assertFalse(self._has_minimum_daily_rest_alert())
+
+    def test_full_day_double_crew_taxi_general_18h_passes(self):
+        self.convert_employee_to_taxi_general()
+        how_many_days_ago = 3
+
+        mission = self._create_mission("Full day double crew, taxi general")
+        self._log_activity(
+            self.employee,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        self._log_activity(
+            self.co_driver,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        next_mission = self._create_mission("Next day start, after 6h rest")
+        self._log_activity(
+            self.employee,
+            next_mission,
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=10),
+        )
+
+        self._validate_for_employee(mission)
+        self._validate_for_employee(next_mission)
+
+        self.assertFalse(self._has_minimum_daily_rest_alert())
+
+    def test_full_day_double_crew_taxi_regulated_18h_passes(self):
+        self.convert_employee_to_taxi_regulated()
+        how_many_days_ago = 3
+
+        mission = self._create_mission("Full day double crew, taxi regulated")
+        self._log_activity(
+            self.employee,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        self._log_activity(
+            self.co_driver,
+            mission,
+            get_time(how_many_days_ago=how_many_days_ago, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=0),
+        )
+        next_mission = self._create_mission("Next day start, after 6h rest")
+        self._log_activity(
+            self.employee,
+            next_mission,
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=6),
+            get_time(how_many_days_ago=how_many_days_ago - 1, hour=10),
+        )
+
+        self._validate_for_employee(mission)
+        self._validate_for_employee(next_mission)
+
+        self.assertFalse(self._has_minimum_daily_rest_alert())
+
+    def test_full_day_double_crew_vtc_18h_passes(self):
+        self.convert_employee_to_vtc()
+        how_many_days_ago = 3
+
+        mission = self._create_mission("Full day double crew, VTC")
         self._log_activity(
             self.employee,
             mission,

@@ -123,6 +123,15 @@ class RegulationsTest(BaseTest):
     def convert_employee_to_trv(self):
         self._convert_employee_to_business(BusinessType.FREQUENT)
 
+    def convert_employee_to_trv_infrequent(self):
+        self._convert_employee_to_business(BusinessType.INFREQUENT)
+
+    def convert_employee_to_taxi_general(self):
+        self._convert_employee_to_business(BusinessType.TAXI_GENERAL)
+
+    def convert_employee_to_taxi_regulated(self):
+        self._convert_employee_to_business(BusinessType.TAXI_REGULATED)
+
     def convert_employee_to_trm_short_distance(self):
         self._convert_employee_to_business(
             BusinessType.SHORT_DISTANCE, TransportType.TRM
