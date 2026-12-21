@@ -137,8 +137,10 @@ def check_min_daily_rest(
     if len(all_activities) == 0:
         success = True
     else:
-        double_crew_activity_ids = _activity_ids_with_double_crew(
-            all_activities, user
+        double_crew_activity_ids = (
+            _activity_ids_with_double_crew(all_activities, user)
+            if LONG_BREAK_DURATION_IN_HOURS_DOUBLE_CREW is not None
+            else set()
         )
         long_breaks, final_stretch_required_rest_hours = get_long_breaks(
             all_activities,
