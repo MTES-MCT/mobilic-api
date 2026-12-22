@@ -44,6 +44,7 @@ from app.seed.factories import (
     CompanyFactory,
     EmploymentFactory,
     ControllerUserFactory,
+    OrganizationalUnitContactFactory,
 )
 from app.seed.helpers import AuthenticatedUserContext
 from app.seed.scenarios import run_scenario_busy_admin
@@ -85,13 +86,11 @@ def clean():
     LocationEntry.query.delete()
     Mission.query.delete()
 
-    db.session.execute(
-        """
+    db.session.execute("""
         DELETE FROM team_admin_user;
         DELETE FROM team_known_address;
         DELETE FROM team_vehicle;
-        """
-    )
+        """)
     Email.query.delete()
     CompanyStats.query.delete()
     CompanyCertification.query.delete()

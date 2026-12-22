@@ -1,7 +1,11 @@
 from unittest import TestCase
 from unittest.mock import patch, MagicMock
 
-from app.helpers.siren import SirenAPIClient
+from app.helpers.siren import (
+    SIREN_API_MAX_RETRIES_ON_RATE_LIMIT,
+    SirenAPIClient,
+    UnavailableSirenAPIError,
+)
 
 
 def _page_response(facilities, cursor, next_cursor, total):
@@ -15,6 +19,14 @@ def _page_response(facilities, cursor, next_cursor, total):
         },
         "etablissements": facilities,
     }
+    return response
+
+
+def _rate_limited_response(retry_after=None):
+    response = MagicMock()
+    response.status_code = 429
+    response.headers = {"Retry-After": retry_after} if retry_after else {}
+    response.json.return_value = {"error": "rate limited"}
     return response
 
 
@@ -69,3 +81,77 @@ class TestSirenAPIClientPagination(TestCase):
 
         self.assertEqual(len(info["etablissements"]), 1)
         self.assertEqual(mock_get.call_count, 1)
+
+
+class TestSirenAPIClientRateLimitRetry(TestCase):
+    def setUp(self):
+        self.client = SirenAPIClient("dummy-api-key")
+
+    @patch("app.helpers.siren.requests.get")
+    def test_rate_limit_without_retry_flag_raises_immediately(self, mock_get):
+        mock_get.return_value = _rate_limited_response()
+
+        with self.assertRaises(UnavailableSirenAPIError):
+            self.client._request_siren_info(
+                "123456789", retry_on_rate_limit=False
+            )
+
+        self.assertEqual(mock_get.call_count, 1)
+
+    @patch("app.helpers.siren.time.sleep")
+    @patch("app.helpers.siren.requests.get")
+    def test_rate_limit_with_retry_flag_retries_then_succeeds(
+        self, mock_get, mock_sleep
+    ):
+        mock_get.side_effect = [
+            _rate_limited_response(),
+            _page_response(
+                [{"siret": "00000000000001"}],
+                cursor="*",
+                next_cursor=None,
+                total=1,
+            ),
+        ]
+
+        info = self.client._request_siren_info(
+            "123456789", retry_on_rate_limit=True
+        )
+
+        self.assertEqual(len(info["etablissements"]), 1)
+        self.assertEqual(mock_get.call_count, 2)
+        mock_sleep.assert_any_call(60)
+
+    @patch("app.helpers.siren.time.sleep")
+    @patch("app.helpers.siren.requests.get")
+    def test_rate_limit_exhausts_retries_then_raises(
+        self, mock_get, mock_sleep
+    ):
+        mock_get.return_value = _rate_limited_response()
+
+        with self.assertRaises(UnavailableSirenAPIError):
+            self.client._request_siren_info(
+                "123456789", retry_on_rate_limit=True
+            )
+
+        self.assertEqual(
+            mock_get.call_count, SIREN_API_MAX_RETRIES_ON_RATE_LIMIT + 1
+        )
+
+    @patch("app.helpers.siren.time.sleep")
+    @patch("app.helpers.siren.requests.get")
+    def test_retry_after_header_overrides_fallback_wait(
+        self, mock_get, mock_sleep
+    ):
+        mock_get.side_effect = [
+            _rate_limited_response(retry_after="5"),
+            _page_response(
+                [{"siret": "00000000000001"}],
+                cursor="*",
+                next_cursor=None,
+                total=1,
+            ),
+        ]
+
+        self.client._request_siren_info("123456789", retry_on_rate_limit=True)
+
+        mock_sleep.assert_any_call(5.0)
