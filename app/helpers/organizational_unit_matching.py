@@ -93,20 +93,6 @@ def find_matching_organizational_unit_contact(organizational_unit):
     return maximal_matches[0] if len(maximal_matches) == 1 else None
 
 
-def get_unclaimed_organizational_unit_contacts():
-    from app.models.controller_user import ControllerUser
-    from app.models.organizational_unit_contact import (
-        OrganizationalUnitContact,
-    )
-
-    claimed_contact_ids = ControllerUser.query.filter(
-        ControllerUser.organizational_unit_contact_id.isnot(None)
-    ).with_entities(ControllerUser.organizational_unit_contact_id)
-    return OrganizationalUnitContact.query.filter(
-        ~OrganizationalUnitContact.id.in_(claimed_contact_ids)
-    ).all()
-
-
 def rank_organizational_unit_contact_candidates(
     organizational_unit_claim, candidates
 ):

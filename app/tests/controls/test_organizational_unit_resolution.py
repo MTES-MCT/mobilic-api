@@ -3,7 +3,6 @@ from datetime import datetime
 from app import db
 from app.helpers.organizational_unit_matching import (
     find_matching_organizational_unit_contact,
-    get_unclaimed_organizational_unit_contacts,
     rank_organizational_unit_contact_candidates,
 )
 from app.seed import ControllerUserFactory, OrganizationalUnitContactFactory
@@ -31,27 +30,6 @@ class TestOrganizationalUnitMatchingHelpers(BaseTest):
         match = find_matching_organizational_unit_contact(new_colleague_claim)
         self.assertEqual(match.id, contact.id)
 
-    def test_get_unclaimed_organizational_unit_contacts_excludes_claimed(
-        self,
-    ):
-        claimed = OrganizationalUnitContactFactory.create(
-            organizational_unit="CLAIMED UNIT"
-        )
-        unclaimed = OrganizationalUnitContactFactory.create(
-            organizational_unit="UNCLAIMED UNIT"
-        )
-        ControllerUserFactory.create(
-            organizational_unit="CLAIMED UNIT",
-            organizational_unit_contact_id=claimed.id,
-        )
-
-        remaining_ids = {
-            contact.id
-            for contact in get_unclaimed_organizational_unit_contacts()
-        }
-        self.assertNotIn(claimed.id, remaining_ids)
-        self.assertIn(unclaimed.id, remaining_ids)
-
     def test_rank_organizational_unit_contact_candidates_orders_by_score(
         self,
     ):
@@ -75,7 +53,7 @@ class TestOrganizationalUnitContactCandidatesQuery(BaseTest):
             organizational_unit="NEVER SEEN UNIT"
         )
 
-    def test_only_unclaimed_contacts_are_returned(self):
+    def test_already_claimed_contacts_are_still_returned(self):
         claimed = OrganizationalUnitContactFactory.create(
             organizational_unit="CLAIMED UNIT"
         )
@@ -101,7 +79,7 @@ class TestOrganizationalUnitContactCandidatesQuery(BaseTest):
                 "organizationalUnitContactCandidates"
             ]
         }
-        self.assertNotIn(claimed.id, returned_ids)
+        self.assertIn(claimed.id, returned_ids)
         self.assertIn(unclaimed.id, returned_ids)
 
 
@@ -131,28 +109,9 @@ class TestControllerSelectOrganizationalUnitContact(BaseTest):
             self.contact.id,
         )
 
-    def test_already_claimed_contact_is_rejected(self):
+    def test_already_claimed_contact_can_also_be_claimed(self):
         other_controller = ControllerUserFactory.create(
             organizational_unit="OTHER UNIT",
-            organizational_unit_contact_id=self.contact.id,
-        )
-        response = make_authenticated_request(
-            time=datetime.now(),
-            submitter_id=self.controller.id,
-            query=ApiRequests.controller_select_organizational_unit_contact,
-            variables=dict(organizational_unit_contact_id=self.contact.id),
-            request_by_controller_user=True,
-            unexposed_query=True,
-            request_should_fail_with={"status": 200},
-        )
-        self.assertEqual(
-            response["errors"][0]["extensions"]["code"],
-            "ORGANIZATIONAL_UNIT_CONTACT_ALREADY_CLAIMED",
-        )
-
-    def test_same_unit_colleague_can_also_claim_contact(self):
-        colleague = ControllerUserFactory.create(
-            organizational_unit=self.controller.organizational_unit,
             organizational_unit_contact_id=self.contact.id,
         )
         response = make_authenticated_request(
@@ -167,7 +126,7 @@ class TestControllerSelectOrganizationalUnitContact(BaseTest):
             response["data"]["controllerSelectOrganizationalUnitContact"][
                 "organizationalUnitContactId"
             ],
-            colleague.organizational_unit_contact_id,
+            other_controller.organizational_unit_contact_id,
         )
 
     def test_unknown_contact_id_is_rejected(self):

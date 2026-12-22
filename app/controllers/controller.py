@@ -50,11 +50,9 @@ from app.helpers.errors import (
     InvalidControlToken,
     ControlNotFound,
     InvalidParamsError,
-    OrganizationalUnitContactAlreadyClaimedError,
 )
 from app.helpers.graphene_types import TimeStamp
 from app.helpers.organizational_unit_matching import (
-    get_unclaimed_organizational_unit_contacts,
     rank_organizational_unit_contact_candidates,
 )
 from app.helpers.pdf.control_bulletin import generate_control_bulletin_pdf
@@ -532,17 +530,6 @@ class ControllerSelectOrganizationalUnitContact(graphene.Mutation):
                     "Unknown organizational unit contact id"
                 )
 
-            existing_claimant = ControllerUser.query.filter(
-                ControllerUser.organizational_unit_contact_id
-                == organizational_unit_contact_id
-            ).first()
-            if (
-                existing_claimant is not None
-                and existing_claimant.organizational_unit
-                != current_user.organizational_unit
-            ):
-                raise OrganizationalUnitContactAlreadyClaimedError()
-
             current_user.organizational_unit_contact_id = (
                 organizational_unit_contact_id
             )
@@ -626,7 +613,7 @@ class Query(graphene.ObjectType):
 
     @with_authorization_policy(controller_only)
     def resolve_organizational_unit_contact_candidates(self, info):
-        candidates = get_unclaimed_organizational_unit_contacts()
+        candidates = OrganizationalUnitContact.query.all()
         scored = rank_organizational_unit_contact_candidates(
             current_user.organizational_unit, candidates
         )
