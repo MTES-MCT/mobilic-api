@@ -6,7 +6,11 @@ from app.models import OrganizationalUnitContact
 
 def _fetch_siren_head_office_address(organisation):
     try:
-        siren_info = siren_api_client.get_siren_info(organisation.siren, True)
+        siren_info = siren_api_client.get_siren_info(
+            organisation.siren,
+            get_complement_address=True,
+            retry_on_rate_limit=True,
+        )
     except (InaccessibleSirenError, UnavailableSirenAPIError) as error:
         app.logger.warning(
             "Could not fetch SIREN info for organizational unit %s "

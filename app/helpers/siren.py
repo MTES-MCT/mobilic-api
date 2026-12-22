@@ -46,7 +46,7 @@ SIREN_API_MAX_PAGES = 30
 # INSEE allows 30 requests per minute per API key
 SIREN_API_MIN_SECONDS_BETWEEN_REQUESTS = 2
 SIREN_API_MAX_RETRIES_ON_RATE_LIMIT = 3
-SIREN_API_RATE_LIMIT_FALLBACK_WAIT_SECONDS = 60
+SIREN_API_RATE_LIMIT_WINDOW_SECONDS = 60
 
 
 ADDRESS_STREET_TYPE_TO_LABEL = {
@@ -154,7 +154,9 @@ class SirenAPIClient:
                 time.sleep(wait)
             self._last_request_at = time.monotonic()
 
-    def _request_siren_info_page(self, siren, cursor):
+    def _request_siren_info_page(
+        self, siren, cursor, retry_on_rate_limit=False
+    ):
         # Documentation API SIRENE v3.11 :
         # - API Portal: https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/2ba0e549-5587-3ef1-9082-99cd865de66f/pages/6548510e-c3e1-3099-be96-6edf02870699/content
         # - Variables: https://www.sirene.fr/static-resources/documentation/v_sommaire_311.htm
@@ -180,6 +182,7 @@ class SirenAPIClient:
                 )
             if (
                 siren_response.status_code == 429
+                and retry_on_rate_limit
                 and attempt < SIREN_API_MAX_RETRIES_ON_RATE_LIMIT
             ):
                 retry_after = siren_response.headers.get("Retry-After")
@@ -187,7 +190,7 @@ class SirenAPIClient:
                     float(retry_after)
                     if retry_after
                     and retry_after.replace(".", "", 1).isdigit()
-                    else SIREN_API_RATE_LIMIT_FALLBACK_WAIT_SECONDS
+                    else SIREN_API_RATE_LIMIT_WINDOW_SECONDS
                 )
                 from app import app
 
@@ -205,7 +208,7 @@ class SirenAPIClient:
                 f"Request to get info of SIREN {siren} failed : {siren_response.json()}"
             )
 
-    def _request_siren_info(self, siren):
+    def _request_siren_info(self, siren, retry_on_rate_limit=False):
         # Cursor pagination (API Sirene v3.11) : some legal units have more
         # facilities than the page size (e.g. SIREN 391029345, 115 facilities).
         # Iterate until curseurSuivant equals the cursor we sent, which marks
@@ -214,7 +217,9 @@ class SirenAPIClient:
         cursor = "*"
         facilities = []
         for _ in range(SIREN_API_MAX_PAGES):
-            page = self._request_siren_info_page(siren, cursor)
+            page = self._request_siren_info_page(
+                siren, cursor, retry_on_rate_limit
+            )
             facilities.extend(page["etablissements"])
             next_cursor = page["header"].get("curseurSuivant")
             if not next_cursor or next_cursor == cursor:
@@ -398,8 +403,13 @@ class SirenAPIClient:
             )
         return legal_unit, open_facilities
 
-    def get_siren_info(self, siren, get_complement_address=False):
-        siren_info = self._request_siren_info(siren)
+    def get_siren_info(
+        self,
+        siren,
+        get_complement_address=False,
+        retry_on_rate_limit=False,
+    ):
+        siren_info = self._request_siren_info(siren, retry_on_rate_limit)
         return self._raw_siren_info_with_clean_addresses(
             siren_info, get_complement_address
         )
