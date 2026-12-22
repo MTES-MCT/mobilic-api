@@ -1,6 +1,10 @@
 from datetime import datetime
 
-from app import db
+from app import app, db
+from app.domain.controller import (
+    create_controller_user,
+    update_controller_user,
+)
 from app.helpers.organizational_unit_matching import (
     find_matching_organizational_unit_contact,
     rank_organizational_unit_contact_candidates,
@@ -44,6 +48,130 @@ class TestOrganizationalUnitMatchingHelpers(BaseTest):
         )
         self.assertEqual(ranked[0][0].id, close_match.id)
         self.assertEqual(ranked[1][0].id, far_match.id)
+
+    def test_substring_match_resolves_unambiguous_claim(self):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="RHONE/DDETS"
+        )
+
+        match = find_matching_organizational_unit_contact(
+            "DDETS DU RHONE/DDETS/POLE TRAVAIL"
+        )
+
+        self.assertEqual(match.id, contact.id)
+
+    def test_maximal_match_wins_over_nested_substring(self):
+        # Reproduces an ambiguity risk: "RHONE/DDETS" is
+        # a substring of "BOUCHES-DU-RHONE/DDETS" without being a genuine
+        # ambiguity, since the longer match should take priority.
+        short_match = OrganizationalUnitContactFactory.create(
+            organizational_unit="RHONE/DDETS"
+        )
+        long_match = OrganizationalUnitContactFactory.create(
+            organizational_unit="BOUCHES-DU-RHONE/DDETS"
+        )
+
+        match = find_matching_organizational_unit_contact(
+            "BOUCHES-DU-RHONE/DDETS"
+        )
+
+        self.assertEqual(match.id, long_match.id)
+        self.assertNotEqual(match.id, short_match.id)
+
+    def test_truly_ambiguous_match_returns_none(self):
+        # Neither candidate is a substring of the other: this is a real
+        # ambiguity and should be left to manual resolution.
+        OrganizationalUnitContactFactory.create(organizational_unit="AAA")
+        OrganizationalUnitContactFactory.create(organizational_unit="CCC")
+
+        match = find_matching_organizational_unit_contact("AAA-BBB-CCC")
+
+        self.assertIsNone(match)
+
+    def test_known_alias_is_used_to_match_renamed_unit(self):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="DRIEAT IF"
+        )
+
+        # "DRIEA" is the old acronym (see ORGANIZATIONAL_UNIT_LABEL_ALIASES)
+        # that AgentConnect may still send for what is now "DRIEAT".
+        match = find_matching_organizational_unit_contact("DRIEA IF")
+
+        self.assertEqual(match.id, contact.id)
+
+
+class TestControllerLoginOrganizationalUnitMatching(BaseTest):
+    def _ac_info(self, organizational_unit, sub="AC-LOGIN-SUB"):
+        return dict(
+            sub=sub,
+            given_name="Kont",
+            usual_name="Roller",
+            email=f"{sub.lower()}@test.test",
+            organizational_unit=organizational_unit,
+            idp_id="allowed-idp",
+        )
+
+    def test_create_controller_user_auto_matches_unambiguous_contact(self):
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="LOGIN-UNIT"
+        )
+
+        with app.app_context():
+            controller = create_controller_user(self._ac_info("LOGIN-UNIT"))
+
+        self.assertEqual(controller.organizational_unit_contact_id, contact.id)
+
+    def test_create_controller_user_leaves_contact_unset_when_no_match(self):
+        with app.app_context():
+            controller = create_controller_user(
+                self._ac_info("UNMATCHED-LOGIN-UNIT")
+            )
+
+        self.assertIsNone(controller.organizational_unit_contact_id)
+
+    def test_update_controller_user_fills_in_contact_when_previously_unset(
+        self,
+    ):
+        controller = ControllerUserFactory.create(
+            organizational_unit="OLD-UNIT",
+            organizational_unit_contact_id=None,
+        )
+        contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="NEW-MATCHING-UNIT"
+        )
+
+        with app.app_context():
+            update_controller_user(
+                controller, dict(organizational_unit="NEW-MATCHING-UNIT")
+            )
+            db.session.flush()
+
+        self.assertEqual(controller.organizational_unit, "NEW-MATCHING-UNIT")
+        self.assertEqual(controller.organizational_unit_contact_id, contact.id)
+
+    def test_update_controller_user_does_not_override_manual_selection(self):
+        manually_selected_contact = OrganizationalUnitContactFactory.create(
+            organizational_unit="MANUALLY-SELECTED-UNIT"
+        )
+        OrganizationalUnitContactFactory.create(
+            organizational_unit="AUTO-MATCH-UNIT"
+        )
+        controller = ControllerUserFactory.create(
+            organizational_unit="OLD-UNIT",
+            organizational_unit_contact_id=manually_selected_contact.id,
+        )
+
+        with app.app_context():
+            update_controller_user(
+                controller, dict(organizational_unit="AUTO-MATCH-UNIT")
+            )
+            db.session.flush()
+
+        self.assertEqual(controller.organizational_unit, "AUTO-MATCH-UNIT")
+        self.assertEqual(
+            controller.organizational_unit_contact_id,
+            manually_selected_contact.id,
+        )
 
 
 class TestOrganizationalUnitContactCandidatesQuery(BaseTest):
