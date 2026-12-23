@@ -1,6 +1,6 @@
 import re
 
-VALID_EMAIL_RE = re.compile(r"^[a-z0-9._+-]+[@][a-z0-9-]+(\.[a-z0-9-]+)+$")
+VALID_EMAIL_RE = re.compile(r"^[a-z0-9._+'-]+[@][a-z0-9-]+(\.[a-z0-9-]+)+$")
 
 
 def validate_clean_email_string(string):
