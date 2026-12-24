@@ -997,17 +997,13 @@ class CancelEmployment(AuthenticatedMutation):
 
 
 def _send_invitation_reminder(employment):
-    """Returns False if there is no way to invite the employee again."""
     if not employment.invite_token:
-        # Employments created by a third party software have no invite token:
-        # the employee must go through the software validation link.
         link = get_pending_third_party_employment_link(employment.id)
         if link:
             mailer.send_third_party_employee_invite(link, employment)
             return True
 
-        # Redeeming a standard invite logs the user in, which must not bypass
-        # the activation of an account created by a third party software.
+        # A standard invite would log the user in without account activation.
         if (
             employment.user
             and employment.user.status

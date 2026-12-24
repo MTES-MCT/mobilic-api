@@ -53,11 +53,9 @@ def get_pending_third_party_employment_link(employment_id):
         .first()
     )
     if link:
-        # renews the invitation token if it has expired
         create_third_party_employment_link_if_needed(
             employment_id, link.client_id
         )
-        # a link that is still valid keeps its token but gets a full validity
         link.invitation_token_creation_time = datetime.now()
     return link
 
