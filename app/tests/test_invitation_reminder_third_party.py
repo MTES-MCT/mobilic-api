@@ -110,6 +110,24 @@ class TestInvitationReminderThirdParty(BaseTest):
         self.assertNotEqual(link.invitation_token, f"token-{employment_id}")
         self.assertIn(f"token={link.invitation_token}", messages[0].html)
 
+    def test_does_not_remind_accepted_or_cancelled_invitation(self):
+        accepted_id = self._create_pending_employment(UserAccountStatus.ACTIVE)
+        cancelled_id = self._create_pending_employment(
+            UserAccountStatus.ACTIVE, invite_token="cancelled-token"
+        )
+        Employment.query.get(accepted_id).validation_status = (
+            EmploymentRequestValidationStatus.APPROVED
+        )
+        cancelled = Employment.query.get(cancelled_id)
+        cancelled.dismissed_at = datetime.now()
+        cancelled.dismiss_author_id = self.admin.id
+        db.session.commit()
+
+        sent_ids, messages = self._remind(accepted_id, cancelled_id)
+
+        self.assertEqual(sent_ids, [])
+        self.assertEqual(messages, [])
+
     def test_sends_standard_invite_without_link(self):
         employment_id = self._create_pending_employment(
             UserAccountStatus.ACTIVE

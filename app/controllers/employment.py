@@ -1053,6 +1053,12 @@ class SendInvitationsReminders(AuthenticatedMutation):
         sent_to_employment_ids = []
         for employment_id in employment_ids:
             employment = Employment.query.get(employment_id)
+            if (
+                employment.validation_status
+                != EmploymentRequestValidationStatus.PENDING
+                or employment.is_dismissed
+            ):
+                continue
             if employment.is_temporary and employment.is_terminated:
                 continue
             last_sent = (
