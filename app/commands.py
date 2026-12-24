@@ -78,6 +78,15 @@ def test(test_names):
     sys.exit(1)
 
 
+@app.cli.command("export_graphql_schemas", with_appcontext=False)
+def export_graphql_schemas():
+    """Write the GraphQL schemas (SDL) snapshot to graphql_schemas/."""
+    from app.helpers.graphql_schema_snapshot import export_schemas
+
+    for path in export_schemas():
+        print(f"Written {path}")
+
+
 @app.cli.command(with_appcontext=True)
 def clean():
     """Remove all data from database."""
