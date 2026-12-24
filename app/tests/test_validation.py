@@ -13,6 +13,7 @@ class TestEmailValidation(BaseTest):
             "prenom-nom@domain-with-dash.fr",
             "prenom123nom@domain456.sth",
             "prenom_123_nom@do.main",
+            "prenom.o'nom@domain.fr",
         ]
         invalid_emails = [
             "prenom",
@@ -22,6 +23,7 @@ class TestEmailValidation(BaseTest):
             "prenom&(45)@do.main",
             "prenom.nom@.main",
             "prenom.nom@main.",
+            "prenom.nom@o'domain.fr",
         ]
         for email in valid_emails:
             self.assertEqual(validate_clean_email_string(email), True)
