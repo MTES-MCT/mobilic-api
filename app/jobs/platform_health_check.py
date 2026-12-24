@@ -227,6 +227,7 @@ def _run_checks():
 
 @log_execution
 def job_run_platform_health_checks():
+    job_purge_healthcheck_bot_missions(max_age_hours=0)
     failures = _run_checks()
     previous = PlatformHealthCheckRun.query.order_by(
         PlatformHealthCheckRun.creation_time.desc()

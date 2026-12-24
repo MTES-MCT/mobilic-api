@@ -286,12 +286,22 @@ def create_api_key(client_id):
     db.session.commit()
 
     prefix = app.config["API_KEY_PREFIX"]
-    click.echo("*****************************************************************")
-    click.echo("************* TOKEN TO COMMUNICATE TO THE CLIENT ****************")
-    click.echo("*****************************************************************")
+    click.echo(
+        "*****************************************************************"
+    )
+    click.echo(
+        "************* TOKEN TO COMMUNICATE TO THE CLIENT ****************"
+    )
+    click.echo(
+        "*****************************************************************"
+    )
     click.echo(f"{prefix}{token}")
-    click.echo("*****************************************************************")
-    click.echo("*****************************************************************")
+    click.echo(
+        "*****************************************************************"
+    )
+    click.echo(
+        "*****************************************************************"
+    )
 
 
 @app.cli.command("create_third_party_client", with_appcontext=True)
@@ -312,8 +322,12 @@ def create_third_party_client(name):
 
     prefix = app.config["API_KEY_PREFIX"]
     click.echo("*" * 65)
-    click.echo("********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************")
-    click.echo("********* THE API KEY CAN NOT BE RETRIEVED LATER ****************")
+    click.echo(
+        "********* CREDENTIALS TO COMMUNICATE TO THE CLIENT **************"
+    )
+    click.echo(
+        "********* THE API KEY CAN NOT BE RETRIEVED LATER ****************"
+    )
     click.echo("*" * 65)
     click.echo(f"Client name   : {client.name}")
     click.echo(f"Client ID     : {client.id}")
@@ -624,6 +638,11 @@ def apply_activity_k_anonymity_command(k):
 @app.cli.command("update_ceased_activity_status", with_appcontext=True)
 @cron_monitor("update_ceased_activity_status")
 def update_ceased_activity_status():
+    if MOBILIC_ENV != "prod":
+        click.echo(
+            f"Skipped: SIREN API quota is shared with prod ({MOBILIC_ENV})"
+        )
+        return
     job_update_ceased_activity_status()
 
 
