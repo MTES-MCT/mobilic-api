@@ -110,6 +110,26 @@ class TestInvitationReminderThirdParty(BaseTest):
         self.assertNotEqual(link.invitation_token, f"token-{employment_id}")
         self.assertIn(f"token={link.invitation_token}", messages[0].html)
 
+    def test_extends_link_about_to_expire(self):
+        validity = app.config["EMAIL_ACTIVATION_TOKEN_EXPIRATION"]
+        employment_id = self._create_pending_employment(
+            UserAccountStatus.THIRD_PARTY_PENDING_APPROVAL
+        )
+        link_id = self._create_link(
+            employment_id,
+            created_at=datetime.now() - validity + timedelta(minutes=5),
+        )
+
+        self._remind(employment_id)
+
+        db.session.expire_all()
+        link = ThirdPartyClientEmployment.query.get(link_id)
+        self.assertEqual(link.invitation_token, f"token-{employment_id}")
+        self.assertGreater(
+            link.invitation_token_creation_time,
+            datetime.now() - timedelta(minutes=1),
+        )
+
     def test_does_not_remind_accepted_or_cancelled_invitation(self):
         accepted_id = self._create_pending_employment(UserAccountStatus.ACTIVE)
         cancelled_id = self._create_pending_employment(
