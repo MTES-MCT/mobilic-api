@@ -97,7 +97,7 @@ scenarios = [
     ),
     SeedScenario(
         "Invitations",
-        "Creates one admin, one employee with no job",
+        "Creates one admin, one employee with no job, one pending invitation",
         [ADMIN_INVITATIONS, EMPLOYEE_INVITATIONS],
         run_scenario_invitations,
     ),
