@@ -42,6 +42,24 @@ def create_third_party_employment_link_if_needed(employment_id, client_id):
     return new_link, must_send_mail
 
 
+def get_pending_third_party_employment_link(employment_id):
+    link = (
+        ThirdPartyClientEmployment.query.filter(
+            ThirdPartyClientEmployment.employment_id == employment_id,
+            ThirdPartyClientEmployment.access_token.is_(None),
+            ~ThirdPartyClientEmployment.is_dismissed,
+        )
+        .order_by(ThirdPartyClientEmployment.creation_time.desc())
+        .first()
+    )
+    if link:
+        # renews the invitation token if it has expired
+        create_third_party_employment_link_if_needed(
+            employment_id, link.client_id
+        )
+    return link
+
+
 def fetch_third_party_employment_link(
     client_id, employment_id, invitation_token
 ):

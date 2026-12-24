@@ -24,6 +24,7 @@ from app.domain.permissions import (
 from app.domain.team import remove_admin_from_teams
 from app.domain.third_party_employment import (
     create_third_party_employment_link_if_needed,
+    get_pending_third_party_employment_link,
 )
 from app.domain.user import create_user_by_third_party_if_needed
 from app.jobs.emails.detachment_request import (
@@ -73,6 +74,7 @@ from app.models.employment import (
     _bind_employment_to_team,
 )
 from app.models.queries import query_activities
+from app.models.user import UserAccountStatus
 
 MAX_SIZE_OF_INVITATION_BATCH = 100
 MAILJET_BATCH_SEND_LIMIT = 50
@@ -994,6 +996,34 @@ class CancelEmployment(AuthenticatedMutation):
         return Void(success=True)
 
 
+def _send_invitation_reminder(employment):
+    """Returns False if there is no way to invite the employee again."""
+    if not employment.invite_token:
+        # Employments created by a third party software have no invite token:
+        # the employee must go through the software validation link.
+        link = get_pending_third_party_employment_link(employment.id)
+        if link:
+            mailer.send_third_party_employee_invite(link, employment)
+            return True
+
+        # Redeeming a standard invite logs the user in, which must not bypass
+        # the activation of an account created by a third party software.
+        if (
+            employment.user
+            and employment.user.status
+            == UserAccountStatus.THIRD_PARTY_PENDING_APPROVAL
+        ):
+            app.logger.warning(
+                f"Cannot remind {employment}: no pending third party link"
+            )
+            return False
+
+        employment.invite_token = uuid4().hex
+
+    mailer.send_employee_invite(employment, reminder=True)
+    return True
+
+
 class SendInvitationsReminders(AuthenticatedMutation):
     class Arguments:
         employment_ids = graphene.List(
@@ -1025,15 +1055,13 @@ class SendInvitationsReminders(AuthenticatedMutation):
             employment = Employment.query.get(employment_id)
             if employment.is_temporary and employment.is_terminated:
                 continue
-            if (
-                datetime.now()
-                - (
-                    employment.latest_invite_email_time
-                    or employment.reception_time
-                )
-                >= min_time_between_emails
-            ):
-                mailer.send_employee_invite(employment, reminder=True)
+            last_sent = (
+                employment.latest_invite_email_time
+                or employment.reception_time
+            )
+            if datetime.now() - last_sent < min_time_between_emails:
+                continue
+            if _send_invitation_reminder(employment):
                 db.session.commit()
                 sent_to_employment_ids.append(employment_id)
 
