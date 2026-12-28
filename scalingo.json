@@ -31,6 +31,9 @@
     },
     "MAILJET_API_KEY": {
       "value": ""
+    },
+    "TCHAP_ROOM_ID": {
+      "value": ""
     }
   },
   "addons": [

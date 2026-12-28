@@ -84,6 +84,29 @@ class TestPlatformHealthCheck(BaseTest):
         self.assertIn("Enregistrement", mock_tchap.call_args[0][0])
 
     @patch("app.jobs.platform_health_check.send_tchap_message")
+    def test_leftover_bot_mission_does_not_block_next_run(self, mock_tchap):
+        client = platform_health_check.BotClient(self.bot_user.id)
+        mission_id = client.graphql(
+            platform_health_check.CREATE_MISSION,
+            {
+                "companyId": self.company.id,
+                "name": platform_health_check.BOT_MISSION_NAME,
+            },
+        )["activities"]["createMission"]["id"]
+        client.graphql(
+            platform_health_check.LOG_ACTIVITY,
+            {
+                "type": "work",
+                "startTime": int(datetime.now().timestamp()) - 120,
+                "missionId": mission_id,
+            },
+        )
+
+        job_run_platform_health_checks()
+
+        mock_tchap.assert_not_called()
+
+    @patch("app.jobs.platform_health_check.send_tchap_message")
     def test_alert_when_api_host_missing(self, mock_tchap):
         mock_tchap.return_value = True
         with patch.dict(app.config, {"API_HOST": None}):
