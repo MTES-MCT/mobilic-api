@@ -391,7 +391,7 @@ class Mailer:
     ):
         if not employment.invite_token:
             raise ValueError(
-                f"Cannot send invite for employment {employment} : it is already bound to a user"
+                f"Cannot send invite for employment {employment} : it has no invite token"
             )
 
         if employment.user_id:
@@ -451,6 +451,27 @@ class Mailer:
     def send_employee_invite(self, employment, reminder=False):
         self._send_single(
             self.generate_employee_invite(employment, reminder=reminder),
+            _disable_commit=True,
+        )
+
+    def send_third_party_employee_invite(
+        self, third_party_client_employment, employment
+    ):
+        from app.models.user import UserAccountStatus
+
+        user = employment.user
+        generate = (
+            self.generate_third_party_software_account_creation_email
+            if user.status == UserAccountStatus.THIRD_PARTY_PENDING_APPROVAL
+            else self.generate_third_party_software_employment_creation_email
+        )
+        self._send_single(
+            generate(
+                third_party_client_employment,
+                employment,
+                third_party_client_employment.client,
+                user,
+            ),
             _disable_commit=True,
         )
 
@@ -675,11 +696,13 @@ class Mailer:
         )
 
     def _generate_third_party_software_account_email(
-        self, third_party_client_employment, client_id, employment_id, **kwargs
+        self, third_party_client_employment, client_id, employment, **kwargs
     ):
-        validation_link = f"{app.config['FRONTEND_URL']}/sync_employee?token={third_party_client_employment.invitation_token}&client_id={client_id}&employment_id={employment_id}"
+        validation_link = f"{app.config['FRONTEND_URL']}/sync_employee?token={third_party_client_employment.invitation_token}&client_id={client_id}&employment_id={employment.id}"
         return self._create_message_from_flask_template(
-            validation_link=Markup(validation_link), **kwargs
+            validation_link=Markup(validation_link),
+            employment=employment,
+            **kwargs,
         )
 
     def generate_third_party_software_account_creation_email(
@@ -688,7 +711,7 @@ class Mailer:
         return self._generate_third_party_software_account_email(
             third_party_client_employment=third_party_client_employment,
             client_id=client.id,
-            employment_id=employment.id,
+            employment=employment,
             first_name=user.first_name,
             company_name=employment.company.name,
             software_name=client.name,
@@ -705,7 +728,7 @@ class Mailer:
         return self._generate_third_party_software_account_email(
             third_party_client_employment=third_party_client_employment,
             client_id=client.id,
-            employment_id=employment.id,
+            employment=employment,
             first_name=user.first_name,
             company_name=employment.company.name,
             software_name=client.name,
@@ -722,7 +745,7 @@ class Mailer:
         return self._generate_third_party_software_account_email(
             third_party_client_employment=third_party_client_employment,
             client_id=client.id,
-            employment_id=employment.id,
+            employment=employment,
             first_name=user.first_name,
             company_name=employment.company.name,
             software_name=client.name,
