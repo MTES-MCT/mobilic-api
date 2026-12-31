@@ -510,24 +510,32 @@ class TestValidateExportParams(BaseTest):
             self.assertCountEqual(predicted["user_ids"], actual["user_ids"])
 
     @patch("app.services.exports.async_export_excel.delay")
-    def test_validation_one_file_by_employee_ignored_when_chunking(
+    def test_validation_matches_export_by_employee_full_period(
         self, mock_celery_delay
     ):
-        """Test that one_file_by_employee is ignored during automatic chunking"""
+        """The opt-in mode creates one full-period chunk per employee."""
         params = {
             "company_ids": [self.company.id],
+            "user_ids": [self.employees[0].id, self.employees[1].id],
             "min_date": "2025-01-01",
-            "max_date": "2025-03-15",  # > 31 days → OVER_31_DAYS
-            "one_file_by_employee": True,  # Should be ignored
+            "max_date": "2025-03-15",
+            "one_file_by_employee": True,
         }
 
         validation_response = test_post_rest_authenticated(
             "/companies/validate_export_params",
-            json=params,
+            json={**params, "detailed": True},
             user=self.admin,
         )
 
-        self.assertFalse(validation_response.json["can_choose_consolidated"])
+        self.assertEqual(validation_response.status_code, 200)
+        predicted_data = validation_response.json
+        self.assertEqual(predicted_data["strategy"], "by_employee_full_period")
+        self.assertFalse(predicted_data["can_choose_consolidated"])
+        self.assertIn(
+            "par salarié pour toute la période", predicted_data["message"]
+        )
+        self.assertEqual(predicted_data["num_chunks"], 2)
 
         export_response = test_post_rest_authenticated(
             "/companies/download_activity_report",
@@ -536,10 +544,57 @@ class TestValidateExportParams(BaseTest):
         )
 
         self.assertEqual(export_response.status_code, 202)
+        actual_chunks = mock_celery_delay.call_args[1]["chunks"]
+        self.assertEqual(len(actual_chunks), 2)
+        self.assertCountEqual(
+            [chunk["user_ids"] for chunk in actual_chunks],
+            [[self.employees[0].id], [self.employees[1].id]],
+        )
 
-        call_kwargs = mock_celery_delay.call_args[1]
-        actual_chunks = call_kwargs["chunks"]
+        for predicted, actual in zip(predicted_data["chunks"], actual_chunks):
+            self.assertEqual(predicted["min_date"], "2025-01-01")
+            self.assertEqual(predicted["max_date"], "2025-03-15")
+            self.assertEqual(predicted["min_date"], actual["min_date"])
+            self.assertEqual(predicted["max_date"], actual["max_date"])
+            self.assertEqual(predicted["user_ids"], actual["user_ids"])
+            self.assertEqual(predicted["file_suffix"], actual["file_suffix"])
+            self.assertEqual(actual["strategy"], "by_employee_full_period")
 
-        self.assertEqual(actual_chunks[0]["strategy"], "over_31_days")
+    @patch("app.services.exports.async_export_excel.delay")
+    def test_one_file_by_employee_overrides_automatic_chunking(
+        self, mock_celery_delay
+    ):
+        """The existing parameter is honored during automatic chunking."""
+        params = {
+            "company_ids": [self.company.id],
+            "min_date": "2025-01-01",
+            "max_date": "2025-03-15",
+            "one_file_by_employee": True,
+        }
 
-        self.assertGreater(len(actual_chunks), 1)
+        validation_response = test_post_rest_authenticated(
+            "/companies/validate_export_params",
+            json=params,
+            user=self.admin,
+        )
+
+        self.assertEqual(validation_response.status_code, 200)
+        self.assertEqual(
+            validation_response.json["strategy"], "by_employee_full_period"
+        )
+        self.assertEqual(validation_response.json["num_chunks"], 6)
+
+        export_response = test_post_rest_authenticated(
+            "/companies/download_activity_report",
+            json=params,
+            user=self.admin,
+        )
+
+        self.assertEqual(export_response.status_code, 202)
+        actual_chunks = mock_celery_delay.call_args[1]["chunks"]
+        self.assertEqual(len(actual_chunks), 6)
+        for chunk in actual_chunks:
+            self.assertEqual(len(chunk["user_ids"]), 1)
+            self.assertEqual(chunk["min_date"], "2025-01-01")
+            self.assertEqual(chunk["max_date"], "2025-03-15")
+            self.assertEqual(chunk["strategy"], "by_employee_full_period")

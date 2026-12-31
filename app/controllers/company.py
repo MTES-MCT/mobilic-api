@@ -881,6 +881,7 @@ def download_activity_report(
     - (Optionnel avec detailed=true) Les détails de chaque chunk
     
     Stratégies de chunking :
+    - BY_EMPLOYEE_FULL_PERIOD : one_file_by_employee=true avec découpage automatique → 1 fichier par salarié sur toute la période
     - OVER_365_DAYS : Période >= 365 jours → 1 fichier par an par salarié
     - OVER_31_DAYS : Période > 31 jours → 1 fichier par mois (et par tranche de 100 salariés si > 100)
     - OVER_100_USERS : > 100 salariés → 1 fichier par tranche de 100 salariés
