@@ -42,6 +42,7 @@ class ExportChunkingStrategy(str, Enum):
     OVER_31_DAYS = "over_31_days"
     OVER_100_USERS = "over_100_users"
     SINGLE_OR_CONSOLIDATED = "single_or_consolidated"
+    BY_EMPLOYEE_FULL_PERIOD = "by_employee_full_period"
 
 
 @dataclass
@@ -65,6 +66,12 @@ def calculate_days_between(min_date, max_date):
 
 
 def get_strategy_message(strategy, num_users):
+    if strategy == ExportChunkingStrategy.BY_EMPLOYEE_FULL_PERIOD:
+        return (
+            "L'option « un fichier par salarié » est activée. Vous recevrez "
+            "un fichier par salarié pour toute la période sélectionnée."
+        )
+
     if strategy == ExportChunkingStrategy.OVER_365_DAYS:
         return (
             "La période sélectionnée étant d'au moins 1 an, le téléchargement sera divisé "
@@ -299,6 +306,19 @@ def _chunk_single_or_consolidated(
     )
 
 
+def _chunk_by_employee_full_period(
+    user_ids, min_date, max_date, user_names=None
+):
+    """Crée un chunk par salarié couvrant toute la période demandée."""
+    result = _chunk_single_or_consolidated(
+        user_ids, min_date, max_date, True, user_names
+    )
+    return ExportChunkingResult(
+        strategy=ExportChunkingStrategy.BY_EMPLOYEE_FULL_PERIOD,
+        chunks=result.chunks,
+    )
+
+
 def get_export_chunks(
     user_ids, min_date, max_date, one_file_by_employee=False, user_names=None
 ):
@@ -306,6 +326,14 @@ def get_export_chunks(
     user_ids = sorted(user_ids)
     num_users = len(user_ids)
     num_days = calculate_days_between(min_date, max_date)
+
+    if one_file_by_employee and (
+        num_days > MAX_DAYS_FOR_MONTH_SPLIT
+        or num_users > MAX_USERS_PER_BATCH
+    ):
+        return _chunk_by_employee_full_period(
+            user_ids, min_date, max_date, user_names
+        )
 
     if num_days >= MAX_DAYS_FOR_YEAR_SPLIT:
         return _chunk_over_365_days(user_ids, min_date, max_date, user_names)

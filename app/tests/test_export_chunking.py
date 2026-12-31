@@ -252,6 +252,109 @@ class TestExportChunkingStrategyOver31Days(TestCase):
         self.assertEqual(result.chunks[2].max_date, date(2024, 3, 10))
 
 
+class TestExportChunkingStrategyByEmployeeFullPeriod(TestCase):
+
+    def test_one_chunk_per_employee_for_the_full_period(self):
+        user_names = {1: ("Alice", "Smith"), 2: ("Bob", "Jones")}
+        min_date = date(2024, 1, 15)
+        max_date = date(2024, 3, 10)
+
+        result = get_export_chunks(
+            user_ids=[1, 2],
+            min_date=min_date,
+            max_date=max_date,
+            user_names=user_names,
+            one_file_by_employee=True,
+        )
+
+        self.assertEqual(
+            result.strategy,
+            ExportChunkingStrategy.BY_EMPLOYEE_FULL_PERIOD,
+        )
+        self.assertEqual(len(result.chunks), 2)
+        self.assertCountEqual(
+            [chunk.user_ids for chunk in result.chunks], [[1], [2]]
+        )
+        for chunk in result.chunks:
+            self.assertEqual(chunk.min_date, min_date)
+            self.assertEqual(chunk.max_date, max_date)
+        self.assertIn("Jones_Bob", result.chunks[0].file_suffix)
+        self.assertIn("Smith_Alice", result.chunks[1].file_suffix)
+
+    def test_option_takes_precedence_over_yearly_split(self):
+        min_date = date(2023, 1, 1)
+        max_date = date(2023, 12, 31)
+
+        result = get_export_chunks(
+            user_ids=[1, 2],
+            min_date=min_date,
+            max_date=max_date,
+            one_file_by_employee=True,
+        )
+
+        self.assertEqual(
+            result.strategy,
+            ExportChunkingStrategy.BY_EMPLOYEE_FULL_PERIOD,
+        )
+        self.assertEqual(len(result.chunks), 2)
+        for chunk in result.chunks:
+            self.assertEqual(chunk.min_date, min_date)
+            self.assertEqual(chunk.max_date, max_date)
+
+    def test_option_removes_user_batching(self):
+        result = get_export_chunks(
+            user_ids=list(range(1, 102)),
+            min_date=date(2024, 1, 1),
+            max_date=date(2024, 1, 15),
+            one_file_by_employee=True,
+        )
+
+        self.assertEqual(
+            result.strategy,
+            ExportChunkingStrategy.BY_EMPLOYEE_FULL_PERIOD,
+        )
+        self.assertEqual(len(result.chunks), 101)
+        self.assertTrue(
+            all(len(chunk.user_ids) == 1 for chunk in result.chunks)
+        )
+
+    def test_existing_nominal_behavior_is_preserved(self):
+        result = get_export_chunks(
+            user_ids=[1, 2],
+            min_date=date(2024, 1, 1),
+            max_date=date(2024, 1, 31),
+            one_file_by_employee=True,
+        )
+
+        self.assertEqual(
+            result.strategy,
+            ExportChunkingStrategy.SINGLE_OR_CONSOLIDATED,
+        )
+        self.assertEqual(len(result.chunks), 2)
+        self.assertCountEqual(
+            [chunk.user_ids for chunk in result.chunks], [[1], [2]]
+        )
+
+    def test_disabled_option_preserves_current_chunks(self):
+        params = {
+            "user_ids": [1, 2, 3],
+            "min_date": date(2024, 1, 1),
+            "max_date": date(2024, 2, 29),
+        }
+
+        current_result = get_export_chunks(**params)
+        disabled_option_result = get_export_chunks(
+            **params, one_file_by_employee=False
+        )
+
+        self.assertEqual(disabled_option_result, current_result)
+        self.assertEqual(
+            current_result.strategy, ExportChunkingStrategy.OVER_31_DAYS
+        )
+        self.assertEqual(len(current_result.chunks), 2)
+        self.assertEqual(current_result.chunks[0].user_ids, [1, 2, 3])
+
+
 class TestExportChunkingStrategyOver100Users(TestCase):
 
     def test_exactly_101_users(self):
