@@ -191,7 +191,7 @@ type Company {
   users(fromDate: Date, toDate: Date): [User]
   currentUsers: [User]
   workDays(fromDate: Date, untilDate: Date, first: Int, after: String, userIds: [Int]): WorkDayConnection
-  missions(fromTime: TimeStamp, untilTime: TimeStamp, after: String, first: Int, onlyEndedMissions: Boolean): MissionConnection
+  missions(fromTime: TimeStamp, untilTime: TimeStamp, after: String, first: Int, onlyEndedMissions: Boolean, userIds: [Int]): MissionConnection
   missionsDeleted(first: Int, fromTime: TimeStamp, untilTime: TimeStamp): MissionConnection
   vehicles: [Vehicle]
   employments(latestPerUser: Boolean = false, userIds: [Int]): [Employment]
